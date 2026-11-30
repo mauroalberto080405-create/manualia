@@ -2,15 +2,24 @@
 import logging
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile, status
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from app.audio import MAX_BYTES, validar_audio
 from app.db import obtener_sesion
 from app.dependencias import obtener_usuario_actual, requiere_rol
 from app.esquemas import SOP, ManualDesdeTextoIn, ManualOut, ManualResumen
 from app.conocimiento import indexar
-from app.ia import Embeddings, ErrorIA, GeneradorSOP, obtener_embeddings, obtener_generador_sop
+from app.ia import (
+    Embeddings,
+    ErrorIA,
+    GeneradorSOP,
+    TranscriptorIA,
+    obtener_embeddings,
+    obtener_generador_sop,
+    obtener_transcriptor,
+)
 from app.integraciones.apps_script import (
     ErrorPublicacion,
     PublicadorDocs,
@@ -72,6 +81,49 @@ def crear_desde_texto(
     sesion.add(manual)
     sesion.commit()
     sesion.refresh(manual)
+    return manual
+
+
+MINIMO_TRANSCRIPCION = 30  # igual que el mínimo de notas en desde-texto
+
+
+@router.post("/desde-audio", status_code=status.HTTP_201_CREATED, response_model=ManualOut)
+@limiter.limit("5/minute")
+def crear_desde_audio(
+    request: Request,
+    archivo: UploadFile = File(..., description="Audio MP3, M4A o WAV de hasta 10 MB y 5 minutos"),
+    area: str | None = Form(default=None, max_length=60),
+    usuario: Usuario = Depends(editor_o_admin),
+    sesion: Session = Depends(obtener_sesion),
+    transcriptor: TranscriptorIA = Depends(obtener_transcriptor),
+    generador: GeneradorSOP = Depends(obtener_generador_sop),
+):
+    """Audio → transcripción (Gemini) → SOP en borrador. El audio no se guarda: solo su transcripción."""
+    # Se lee como máximo 1 byte más del límite: suficiente para saber si se pasó, sin cargar todo.
+    datos = archivo.file.read(MAX_BYTES + 1)
+    audio = validar_audio(datos)
+
+    try:
+        transcripcion = transcriptor.transcribir(datos, audio.mime)
+    except ErrorIA:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY,
+                            "La IA no pudo transcribir el audio. Intenta de nuevo en unos segundos.")
+    if len(transcripcion.strip()) < MINIMO_TRANSCRIPCION:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            "No se entendió suficiente en el audio. Graba más cerca del micrófono o explica más el proceso.")
+
+    try:
+        sop = generador.generar(transcripcion, area or None)
+    except ErrorIA:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY,
+                            "La IA no pudo generar el manual. Intenta de nuevo en unos segundos.")
+
+    manual = Manual(fuente="audio", transcripcion=transcripcion, estado="borrador", autor_id=usuario.id)
+    _aplicar_sop(manual, sop)
+    sesion.add(manual)
+    sesion.commit()
+    sesion.refresh(manual)
+    log.info("Manual %s creado desde audio %s de %.0f s", manual.id, audio.formato, audio.segundos)
     return manual
 
 

@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpEvent, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
@@ -30,6 +30,17 @@ export class ManualesService {
 
   crearDesdeTexto(notas: string, area: string | null): Observable<Manual> {
     return this.http.post<Manual>(`${this.url}/desde-texto`, { notas, area: area || null });
+  }
+
+  /** Sube el audio y emite eventos de progreso (para la barra) y, al final, el manual creado. */
+  crearDesdeAudio(archivo: File, area: string | null): Observable<HttpEvent<Manual>> {
+    const formulario = new FormData();
+    formulario.append('archivo', archivo);
+    if (area) formulario.append('area', area);
+    return this.http.post<Manual>(`${this.url}/desde-audio`, formulario, {
+      reportProgress: true,
+      observe: 'events',
+    });
   }
 
   actualizar(id: string, sop: Sop): Observable<Manual> {

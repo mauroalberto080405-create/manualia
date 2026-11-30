@@ -18,6 +18,14 @@ def construir_prompt_sop(notas: str, area: str | None = None) -> str:
     return f"{pista_area}<notas>\n{notas.strip()}\n</notas>"
 
 
+INSTRUCCIONES_TRANSCRIPCION = """Transcribe el audio en español de forma fiel, tal como se dice.
+Reglas:
+1. No resumas, no corrijas el contenido ni agregues información.
+2. Quita solo muletillas sin significado ("eh", "este…") y repeticiones accidentales.
+3. Usa puntuación y párrafos normales. Devuelve SOLO el texto transcrito, sin comentarios.
+4. Si no se entiende nada o no hay voz, devuelve un texto vacío."""
+
+
 SIN_RESULTADOS = "No encontré un manual sobre eso."
 
 INSTRUCCIONES_RESPUESTA = f"""Eres el asistente de la base de conocimiento de Inmobiliaria Valle Verde.

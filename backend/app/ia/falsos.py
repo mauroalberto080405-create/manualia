@@ -79,6 +79,25 @@ class EmbeddingsFalso:
         return self._vector(texto)
 
 
+class TranscriptorFalso:
+    """Devuelve siempre el mismo texto (o lo que le digamos) y guarda lo que recibió."""
+
+    def __init__(self, texto: str | None = None, falla: bool = False) -> None:
+        self.texto = texto if texto is not None else (
+            "Agendar una visita a un lote\n"
+            "Confirmar con el cliente el día y la hora por WhatsApp\n"
+            "Registrar la visita en el calendario compartido"
+        )
+        self.falla = falla
+        self.recibidos: list[tuple[int, str]] = []
+
+    def transcribir(self, audio: bytes, mime: str) -> str:
+        if self.falla:
+            raise ErrorIA("falla simulada de transcripción")
+        self.recibidos.append((len(audio), mime))
+        return self.texto
+
+
 class RespondedorFalso:
     """Responde con el fragmento más cercano y cita su manual."""
 

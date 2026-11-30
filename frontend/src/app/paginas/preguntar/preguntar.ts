@@ -29,7 +29,8 @@ const SUGERENCIAS = [
       <div>
         <h1>Preguntar</h1>
         <p class="texto-suave">
-          Responde solo con los manuales <strong>publicados</strong> y te dice de cuál sacó la respuesta.
+          Responde solo con los manuales <strong>publicados</strong> y te dice de cuál sacó la
+          respuesta.
         </p>
       </div>
     </div>
@@ -51,7 +52,9 @@ const SUGERENCIAS = [
         @for (m of mensajes(); track m.id) {
           <div class="burbuja burbuja-{{ m.rol }}" [class.burbuja-error]="m.error">
             @if (m.rol === 'asistente') {
-              <span class="burbuja-autor"><span class="icono" aria-hidden="true">auto_awesome</span> ManualIA</span>
+              <span class="burbuja-autor"
+                ><span class="icono" aria-hidden="true">auto_awesome</span> ManualIA</span
+              >
             }
             <p class="burbuja-texto">{{ m.texto }}</p>
             @if (m.citas?.length) {
@@ -93,7 +96,12 @@ const SUGERENCIAS = [
           (keydown.enter)="alPresionarEnter($any($event))"
           [disabled]="pensando()"
         ></textarea>
-        <button type="submit" class="btn btn-primario" [disabled]="!puedeEnviar()" aria-label="Enviar pregunta">
+        <button
+          type="submit"
+          class="btn btn-primario"
+          [disabled]="!puedeEnviar()"
+          aria-label="Enviar pregunta"
+        >
           <span class="icono" aria-hidden="true">send</span>
         </button>
       </form>
@@ -130,7 +138,12 @@ export class Preguntar {
     this.servicio.preguntar(pregunta).subscribe({
       next: (r) => {
         this.pensando.set(false);
-        this.agregar({ rol: 'asistente', texto: r.respuesta, citas: r.citas, encontrado: r.encontrado });
+        this.agregar({
+          rol: 'asistente',
+          texto: r.respuesta,
+          citas: r.citas,
+          encontrado: r.encontrado,
+        });
       },
       error: (e) => {
         this.pensando.set(false);

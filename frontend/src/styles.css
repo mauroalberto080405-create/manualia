@@ -349,6 +349,26 @@ a.tarjeta-manual:hover { transform: translateY(-2px); border-color: var(--primar
 .generando-cabecera .spinner { color: var(--primario); width: 22px; height: 22px; }
 .generando-cabecera p { margin: 0; font-size: 0.85rem; }
 
+/* Subir audio */
+.zona-audio {
+  display: grid; justify-items: center; text-align: center; gap: 0.5rem;
+  padding: 2rem 1rem; border: 2px dashed var(--borde); border-radius: var(--radio);
+  background: var(--superficie-2); transition: border-color 0.15s, background 0.15s;
+}
+.zona-audio p { margin: 0; }
+.zona-audio.arrastrando { border-color: var(--primario); background: var(--primario-suave); }
+.archivo-elegido {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.75rem 1rem; border: 1px solid var(--borde); border-radius: var(--radio-chico);
+}
+.archivo-elegido > .icono { color: var(--primario); font-size: 28px; }
+.archivo-datos { flex: 1; display: grid; min-width: 0; font-size: 0.9rem; }
+.archivo-datos strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reproductor { width: 100%; }
+.nota-privacidad { margin: 0; font-size: 0.8rem; }
+.barra-progreso { height: 8px; border-radius: 999px; background: var(--superficie-2); overflow: hidden; }
+.barra-progreso span { display: block; height: 100%; background: var(--primario); transition: width 0.2s; }
+
 /* ---------- Documento (vista de lectura) ---------- */
 .documento-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-bottom: 1rem; }
 .documento {

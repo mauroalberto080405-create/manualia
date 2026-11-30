@@ -16,5 +16,9 @@ httpx==0.28.1
 # IA
 google-genai==3.6.1
 
+# Audio (subida de archivos y lectura de duración)
+python-multipart==0.0.20
+mutagen==1.47.0
+
 # Pruebas
 pytest==8.3.4

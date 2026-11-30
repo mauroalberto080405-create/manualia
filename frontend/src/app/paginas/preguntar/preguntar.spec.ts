@@ -8,7 +8,8 @@ import { RespuestaPregunta } from '../../core/modelos';
 import { Preguntar } from './preguntar';
 
 const RESPUESTA: RespuestaPregunta = {
-  respuesta: '1. Revisar que la separación tenga menos de 7 días. 2. Enviar el formato a Administración.',
+  respuesta:
+    '1. Revisar que la separación tenga menos de 7 días. 2. Enviar el formato a Administración.',
   encontrado: true,
   citas: [{ id: 'm1', titulo: 'Anular una venta' }],
 };
@@ -81,11 +82,19 @@ describe('Preguntar', () => {
 
   it('muestra el error del servidor dentro del chat', async () => {
     preguntar.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 502, error: { detail: 'La IA no pudo responder ahora.' } })),
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 502,
+            error: { detail: 'La IA no pudo responder ahora.' },
+          }),
+      ),
     );
     const { fixture, html } = await renderizar();
     html.querySelector<HTMLButtonElement>('.sugerencias button')!.click();
     await fixture.whenStable();
-    expect(html.querySelector('.burbuja-error')?.textContent).toContain('La IA no pudo responder ahora.');
+    expect(html.querySelector('.burbuja-error')?.textContent).toContain(
+      'La IA no pudo responder ahora.',
+    );
   });
 });

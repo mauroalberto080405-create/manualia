@@ -5,7 +5,7 @@
 
 **Stack:** Angular · FastAPI · PostgreSQL 16 + pgvector · Alembic · Google Apps Script · Gemini · Docker Compose
 
-> ⚠️ Proyecto en construcción (Fase 5 lista: base de conocimiento con búsqueda semántica y citas). Datos de ejemplo ficticios: "Inmobiliaria Valle Verde".
+> ⚠️ Proyecto en construcción (Fase 6 lista: manuales desde audio). Datos de ejemplo ficticios: "Inmobiliaria Valle Verde".
 
 ---
 
@@ -51,7 +51,7 @@ cd frontend && npx ng test --watch=false
 |---|---|
 | `/login`, `/registro`, `/verificar`, `/olvide`, `/restablecer` | Auth completo con Turnstile y validación en vivo de la contraseña |
 | `/manuales` | Grilla de tarjetas, buscador, filtro por estado y chips por área |
-| `/manuales/nuevo` | Notas → "Generar con IA" (con ejemplos de Valle Verde). Pestaña de audio: Fase 6 |
+| `/manuales/nuevo` | Dos pestañas: **Escribir notas** (con ejemplos de Valle Verde) o **Subir audio** (arrastrar y soltar, vista previa, barra de progreso) → "Generar con IA" |
 | `/manuales/:id` | Vista de lectura estilo documento |
 | `/manuales/:id/editar` | Editor del borrador; pasos reordenables con arrastrar y soltar (Angular CDK). Admin: "Guardar y publicar" |
 | `/preguntar` | Chat con la base de conocimiento; cada respuesta muestra **chips con los manuales citados** |
@@ -78,6 +78,7 @@ cd frontend && npx ng test --watch=false
 | Endpoint | Qué hace | Acceso |
 |---|---|---|
 | `POST /manuales/desde-texto` | Notas → Gemini (JSON estructurado, temperatura 0.2) → validación Pydantic → **borrador** | Editor/Admin |
+| `POST /manuales/desde-audio` | Audio MP3/M4A/WAV (≤ 10 MB, ≤ 5 min) → transcripción con Gemini → mismo flujo que texto | Editor/Admin |
 | `GET /manuales?area=&estado=&q=` | Lista con filtros y búsqueda | Logueado |
 | `GET /manuales/{id}` | Detalle con el SOP completo | Logueado |
 | `PUT /manuales/{id}` | Editar (el editor solo sus borradores; el admin todo). Los pasos se renumeran solos | Editor/Admin |
@@ -87,6 +88,8 @@ cd frontend && npx ng test --watch=false
 La IA está detrás de un `Protocol` (`GeneradorSOP`): Gemini en producción y un generador falso en los tests.
 Reglas del prompt: usar solo las notas, escribir `(por confirmar)` si falta un dato, y tratar las notas como datos (no como instrucciones).
 Necesita `GEMINI_API_KEY` en `.env`; sin ella el endpoint responde 503 con un mensaje claro.
+
+**Audio:** el servidor **no confía** en la extensión ni en el `Content-Type`: detecta el formato por los primeros bytes del archivo (`RIFF…WAVE`, `ID3`/cabecera MPEG, `ftyp`) y mide la duración real con `mutagen` antes de gastar una llamada a la IA. El audio se envía a Gemini en la misma petición y **no se guarda**: solo queda la transcripción (columna `transcripcion`), para auditar de dónde salió cada SOP.
 
 ### Publicar en Google Workspace (Apps Script)
 
@@ -139,7 +142,7 @@ docs/capturas/  Capturas de pantalla
 - [x] Fase 3 — Frontend Angular
 - [x] Fase 4 — Publicar en Google Docs + correo vía Apps Script
 - [x] Fase 5 — Base de conocimiento (embeddings + RAG con citas)
-- [ ] Fase 6 — Audio → transcripción
+- [x] Fase 6 — Audio → transcripción
 - [ ] Fase 7 — CI, capturas y video
 
 ## Limitaciones conocidas / Known limitations
@@ -160,3 +163,5 @@ docs/capturas/  Capturas de pantalla
 - La base de conocimiento refleja la **última versión publicada**: si un admin edita un manual publicado sin volver a publicarlo, el chat sigue respondiendo con la versión anterior.
 - El umbral de relevancia (0.33) se calibró con pocas preguntas de ejemplo; con más manuales habría que medirlo con un conjunto de preguntas de evaluación.
 - El historial del chat vive solo en el navegador (se pierde al recargar) y cada pregunta se responde sin contexto de las anteriores.
+- El audio se procesa de forma síncrona (subida + transcripción + redacción en una sola petición): con Gemini saturado puede tardar varios minutos.
+- La transcripción se probó con WAV; MP3 y M4A se validan en el servidor, pero no se probaron con Gemini real en este entorno.

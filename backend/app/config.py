@@ -24,7 +24,13 @@ class Configuracion(BaseSettings):
     # --- IA ---
     gemini_api_key: str = ""
     # Separados por coma: si el primero está saturado, se prueba el siguiente.
-    gemini_modelos: str = "gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash"
+    gemini_modelos: str = "gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-3.5-flash-lite"
+    # Transcribir es mecánico: primero el modelo ligero (rápido y menos saturado), luego los grandes.
+    gemini_modelos_transcripcion: str = "gemini-3.5-flash-lite,gemini-3.8-flash,gemini-3.6-flash"
+
+    @property
+    def lista_modelos_transcripcion(self) -> tuple[str, ...]:
+        return tuple(m.strip() for m in self.gemini_modelos_transcripcion.split(",") if m.strip())
 
     # Si cambias el modelo de embeddings, hay que reindexar: python -m app.reindexar
     # Ojo: gemini-embedding-2 (multimodal) junta varios textos en UN solo vector; el 001 da uno por texto.

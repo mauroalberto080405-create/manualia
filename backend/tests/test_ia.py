@@ -78,6 +78,29 @@ def test_gemini_timeout_salta_al_siguiente_modelo_sin_reintentar():
     assert modelos.modelos_usados == ["lento", "rapido"]
 
 
+class ReadTimeout(Exception):
+    """Imita httpx2.ReadTimeout: se llama igual que la de httpx pero NO hereda de ella."""
+
+
+def test_timeout_de_otra_libreria_tambien_salta_al_siguiente_modelo():
+    generador, modelos = gemini_con(ReadTimeout("lento"), SOP_JSON, modelos=("lento", "rapido"))
+    assert generador.generar("notas de prueba").titulo == "Agendar visita"
+    assert modelos.modelos_usados == ["lento", "rapido"]
+
+
+def test_timeout_envuelto_en_otra_excepcion_se_detecta():
+    from app.ia.gemini import es_timeout
+
+    try:
+        try:
+            raise ReadTimeout("lento")
+        except ReadTimeout as interno:
+            raise RuntimeError("error del SDK") from interno
+    except RuntimeError as externo:
+        assert es_timeout(externo)
+    assert not es_timeout(ValueError("otra cosa"))
+
+
 def test_gemini_504_salta_al_siguiente_modelo_sin_reintentar():
     generador, modelos = gemini_con(error_api(504), SOP_JSON, modelos=("lento", "rapido"))
     assert generador.generar("notas de prueba").titulo == "Agendar visita"

@@ -23,8 +23,18 @@ from app import modelos  # noqa: E402,F401
 from app.config import obtener_config  # noqa: E402
 from app.correo import obtener_enviador  # noqa: E402
 from app.db import Base, obtener_sesion  # noqa: E402
-from app.ia import obtener_embeddings, obtener_generador_sop, obtener_respondedor  # noqa: E402
-from app.ia.falsos import EmbeddingsFalso, GeneradorSOPFalso, RespondedorFalso  # noqa: E402
+from app.ia import (  # noqa: E402
+    obtener_embeddings,
+    obtener_generador_sop,
+    obtener_respondedor,
+    obtener_transcriptor,
+)
+from app.ia.falsos import (  # noqa: E402
+    EmbeddingsFalso,
+    GeneradorSOPFalso,
+    RespondedorFalso,
+    TranscriptorFalso,
+)
 from app.integraciones.apps_script import PublicadorFalso, obtener_publicador  # noqa: E402
 from app.modelos import Usuario  # noqa: E402
 from app.seguridad import hashear_contrasena  # noqa: E402
@@ -117,7 +127,12 @@ def respondedor() -> RespondedorFalso:
 
 
 @pytest.fixture
-def cliente(fabrica_sesiones, correos, turnstile, generador, publicador, embeddings, respondedor):
+def transcriptor() -> TranscriptorFalso:
+    return TranscriptorFalso()
+
+
+@pytest.fixture
+def cliente(fabrica_sesiones, correos, turnstile, generador, publicador, embeddings, respondedor, transcriptor):
     def sesion_de_prueba():
         with fabrica_sesiones() as s:
             yield s
@@ -128,6 +143,7 @@ def cliente(fabrica_sesiones, correos, turnstile, generador, publicador, embeddi
     app.dependency_overrides[obtener_publicador] = lambda: publicador
     app.dependency_overrides[obtener_embeddings] = lambda: embeddings
     app.dependency_overrides[obtener_respondedor] = lambda: respondedor
+    app.dependency_overrides[obtener_transcriptor] = lambda: transcriptor
     app.dependency_overrides[obtener_verificador_turnstile] = lambda: (lambda token, ip: turnstile["valido"])
     limiter.reset()
     limiter.enabled = True

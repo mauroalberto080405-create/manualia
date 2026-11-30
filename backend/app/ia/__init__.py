@@ -45,6 +45,10 @@ class Respondedor(Protocol):
     def responder(self, pregunta: str, fragmentos: list[FragmentoContexto]) -> RespuestaIA: ...
 
 
+class TranscriptorIA(Protocol):
+    def transcribir(self, audio: bytes, mime: str) -> str: ...
+
+
 def _exigir_clave() -> str:
     clave = obtener_config().gemini_api_key
     if not clave:
@@ -67,6 +71,17 @@ def _respondedor(api_key: str, modelos: tuple[str, ...]) -> Respondedor:
     from app.ia.gemini import RespondedorGemini
 
     return RespondedorGemini(api_key, modelos)
+
+
+@lru_cache
+def _transcriptor(api_key: str, modelos: tuple[str, ...]) -> TranscriptorIA:
+    from app.ia.gemini import TranscriptorGemini
+
+    return TranscriptorGemini(api_key, modelos)
+
+
+def obtener_transcriptor() -> TranscriptorIA:
+    return _transcriptor(_exigir_clave(), obtener_config().lista_modelos_transcripcion)
 
 
 @lru_cache

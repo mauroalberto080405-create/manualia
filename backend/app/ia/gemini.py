@@ -14,6 +14,7 @@ from app.ia import ErrorIA, FragmentoContexto, RespuestaIA
 from app.ia.prompts import (
     INSTRUCCIONES_RESPUESTA,
     INSTRUCCIONES_SOP,
+    INSTRUCCIONES_TRANSCRIPCION,
     construir_prompt_respuesta,
     construir_prompt_sop,
 )
@@ -24,6 +25,7 @@ log = logging.getLogger("manualia.ia")
 # Errores temporales de Google: alta demanda (503) o límite de cuota por minuto (429).
 CODIGOS_TEMPORALES = {429, 500, 503}
 TIMEOUT_MS = 45_000  # sin timeout, si Google se cuelga la petición espera para siempre
+TIMEOUT_AUDIO_MS = 90_000  # transcribir audio tarda bastante más que generar texto
 LOTE_EMBEDDINGS = 100  # máximo de textos por llamada a embed_content
 
 
@@ -31,8 +33,22 @@ class ModeloNoDisponible(Exception):
     """Este modelo está saturado o no respondió a tiempo: probar con el siguiente."""
 
 
-def _cliente(api_key: str) -> genai.Client:
-    return genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=TIMEOUT_MS))
+def _cliente(api_key: str, timeout_ms: int = TIMEOUT_MS) -> genai.Client:
+    return genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=timeout_ms))
+
+
+def es_timeout(error: BaseException) -> bool:
+    """True si el error (o su causa) es un timeout de red. Se mira el NOMBRE de la clase porque
+    el SDK de Google puede usar su propia copia de httpx ("httpx2"), cuyas excepciones no son
+    las de `httpx` aunque se llamen igual."""
+    actual: BaseException | None = error
+    for _ in range(5):  # sigue la cadena __cause__/__context__ unos pocos niveles
+        if actual is None:
+            return False
+        if isinstance(actual, (httpx.TimeoutException, TimeoutError)) or "Timeout" in type(actual).__name__:
+            return True
+        actual = actual.__cause__ or actual.__context__
+    return False
 
 
 def _reintentar(funcion, descripcion: str, esperas: Sequence[float]):
@@ -42,8 +58,6 @@ def _reintentar(funcion, descripcion: str, esperas: Sequence[float]):
     for intento in range(1, intentos + 1):
         try:
             return funcion()
-        except httpx.TimeoutException as error:
-            raise ModeloNoDisponible(f"{descripcion}: sin respuesta en {TIMEOUT_MS // 1000}s") from error
         except errors.APIError as error:
             if error.code == 504:  # Google agotó el plazo: equivale a nuestro timeout
                 raise ModeloNoDisponible(f"{descripcion}: 504, plazo agotado en Google") from error
@@ -55,24 +69,30 @@ def _reintentar(funcion, descripcion: str, esperas: Sequence[float]):
             log.warning("%s respondió %s (intento %s/%s); reintento en %ss",
                         descripcion, error.code, intento, intentos, espera)
             time.sleep(espera)
+        except Exception as error:
+            if es_timeout(error):
+                raise ModeloNoDisponible(f"{descripcion}: no respondió a tiempo") from error
+            raise
     raise AssertionError("inalcanzable")
 
 
 class _GeneradorJsonGemini:
     """Base común: pide JSON estructurado probando una cadena de modelos de respaldo."""
 
+    TIMEOUT_MS = TIMEOUT_MS
+
     def __init__(self, api_key: str, modelos: Sequence[str], esperas: Sequence[float] = (1, 3)) -> None:
         if not modelos:
             raise ValueError("Se necesita al menos un modelo de Gemini")
-        self._cliente = _cliente(api_key)
+        self._cliente = _cliente(api_key, self.TIMEOUT_MS)
         self._modelos = tuple(modelos)
         self._esperas = esperas  # segundos entre reintentos del MISMO modelo
 
-    def _pedir(self, modelo: str, contenido: str, config: types.GenerateContentConfig) -> str:
+    def _pedir(self, modelo: str, contenido, config: types.GenerateContentConfig) -> str:
         respuesta = self._cliente.models.generate_content(model=modelo, contents=contenido, config=config)
         return respuesta.text or ""
 
-    def _llamar(self, contenido: str, config: types.GenerateContentConfig) -> str:
+    def _llamar(self, contenido, config: types.GenerateContentConfig) -> str:
         """Prueba cada modelo de la cadena hasta que uno responda."""
         for modelo in self._modelos:
             try:
@@ -111,6 +131,26 @@ class RespondedorGemini(_GeneradorJsonGemini):
         return self._json_validado(prompt, INSTRUCCIONES_RESPUESTA, RespuestaIA, 0.1)
 
 
+class TranscriptorGemini(_GeneradorJsonGemini):
+    """Gemini entiende audio directamente: el archivo va "en línea" en la misma petición."""
+
+    TIMEOUT_MS = TIMEOUT_AUDIO_MS
+
+    def transcribir(self, audio: bytes, mime: str) -> str:
+        contenido = [
+            "Transcribe este audio.",
+            types.Part.from_bytes(data=audio, mime_type=mime),
+        ]
+        config = types.GenerateContentConfig(system_instruction=INSTRUCCIONES_TRANSCRIPCION, temperature=0.0)
+        try:
+            return self._llamar(contenido, config).strip()
+        except ErrorIA:
+            raise
+        except Exception as error:  # red, clave inválida, formato rechazado…
+            log.exception("Error transcribiendo con Gemini")
+            raise ErrorIA("No se pudo transcribir el audio") from error
+
+
 def normalizar(vector: Sequence[float]) -> list[float]:
     """Gemini recomienda normalizar cuando se recortan las dimensiones (3072 → 768)."""
     norma = math.sqrt(sum(x * x for x in vector)) or 1.0
@@ -134,8 +174,8 @@ class EmbeddingsGemini:
                     self._modelo, self._esperas,
                 )
                 vectores.extend(normalizar(e.values) for e in respuesta.embeddings)
-        except (ModeloNoDisponible, errors.APIError, httpx.HTTPError) as error:
-            log.warning("No se pudieron calcular los embeddings: %s", error)
+        except Exception as error:  # incluye errores de red de httpx o httpx2 y APIError de Google
+            log.warning("No se pudieron calcular los embeddings: %r", error)
             raise ErrorIA("No se pudieron calcular los embeddings") from error
         if len(vectores) != len(textos) or any(len(v) != DIMENSION_EMBEDDING for v in vectores):
             raise ErrorIA("Gemini devolvió embeddings incompletos")
