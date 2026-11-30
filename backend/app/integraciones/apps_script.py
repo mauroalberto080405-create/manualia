@@ -18,7 +18,9 @@ log = logging.getLogger("manualia.apps_script")
 
 # Crear el Doc, darle formato, compartirlo y enviar el correo puede tardar varios segundos.
 TIMEOUT_SEGUNDOS = 90
-PATRON_DOC_ID = re.compile(r"/document/d/([\w-]+)")
+# Google usa dos formas: /document/d/ID/edit y /open?id=ID (la que devuelve doc.getUrl()).
+PATRON_DOC_ID = re.compile(r"(?:/document/d/|[?&]id=)([\w-]+)")
+PATRON_ID_VALIDO = re.compile(r"^[\w-]+$")
 
 
 class ErrorPublicacion(Exception):
@@ -36,7 +38,7 @@ class PublicadorDocs(Protocol):
 
 
 def extraer_doc_id(url: str | None) -> str | None:
-    """De https://docs.google.com/document/d/ABC123/edit saca ABC123 (para actualizar el mismo Doc)."""
+    """Saca el ID del Doc de cualquiera de sus URLs (para actualizar el mismo Doc y no duplicarlo)."""
     if not url:
         return None
     coincidencia = PATRON_DOC_ID.search(url)
@@ -73,10 +75,11 @@ class PublicadorAppsScript:
         if not datos.get("ok"):
             raise ErrorPublicacion(str(datos.get("error") or "Apps Script devolvió un error sin detalle"))
 
-        url, nuevo_id = datos.get("url"), datos.get("id")
-        if not isinstance(url, str) or not url.startswith("https://docs.google.com/") or not nuevo_id:
+        url, nuevo_id = datos.get("url"), str(datos.get("id") or "")
+        if not isinstance(url, str) or not url.startswith("https://docs.google.com/") or not PATRON_ID_VALIDO.match(nuevo_id):
             raise ErrorPublicacion("Apps Script devolvió una respuesta incompleta")
-        return DocPublicado(url=url, doc_id=str(nuevo_id))
+        # Se guarda siempre la URL estándar, sin importar la forma que devuelva Google.
+        return DocPublicado(url=f"https://docs.google.com/document/d/{nuevo_id}/edit", doc_id=nuevo_id)
 
 
 def obtener_publicador() -> PublicadorDocs:

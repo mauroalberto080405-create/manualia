@@ -137,7 +137,16 @@ def test_sin_conexion_es_error_de_publicacion():
         publicador_con(sin_red).publicar(SOP_MINIMO)
 
 
+def test_guarda_la_url_estandar_aunque_google_devuelva_open_id():
+    # doc.getUrl() de Apps Script devuelve la forma /open?id=..., no /document/d/...
+    respuesta = httpx.Response(200, json={"ok": True, "url": "https://docs.google.com/open?id=XYZ-1", "id": "XYZ-1"})
+    doc = publicador_con(lambda _peticion: respuesta).publicar(SOP_MINIMO)
+    assert doc.url == "https://docs.google.com/document/d/XYZ-1/edit"
+    assert doc.doc_id == "XYZ-1"
+
+
 def test_extraer_doc_id():
     assert extraer_doc_id("https://docs.google.com/document/d/1AbC-x_9/edit") == "1AbC-x_9"
+    assert extraer_doc_id("https://docs.google.com/open?id=10f7PZ0R-z9B") == "10f7PZ0R-z9B"
     assert extraer_doc_id(None) is None
     assert extraer_doc_id("https://otra-cosa.com") is None

@@ -4,6 +4,10 @@ import os
 # Antes de importar la app: secreto ficticio solo para pruebas (nunca el real).
 os.environ["JWT_SECRET"] = "secreto-solo-para-pruebas-0123456789abcdef"
 os.environ["COOKIE_SECURE"] = "true"
+# Los tests NUNCA deben tocar servicios reales aunque el .env tenga claves:
+# sin esto, un test podría crear Docs en Drive, enviar correos o gastar cuota de Gemini.
+for variable in ("APPS_SCRIPT_URL", "APPS_SCRIPT_SECRETO", "GEMINI_API_KEY", "SMTP_USUARIO", "SMTP_CONTRASENA_APP"):
+    os.environ[variable] = ""
 
 import re  # noqa: E402
 
