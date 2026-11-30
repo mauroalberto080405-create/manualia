@@ -26,6 +26,14 @@ class Configuracion(BaseSettings):
     # Separados por coma: si el primero está saturado, se prueba el siguiente.
     gemini_modelos: str = "gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash"
 
+    # Si cambias el modelo de embeddings, hay que reindexar: python -m app.reindexar
+    # Ojo: gemini-embedding-2 (multimodal) junta varios textos en UN solo vector; el 001 da uno por texto.
+    gemini_modelo_embeddings: str = "gemini-embedding-001"
+    # Base de conocimiento: fragmentos más lejanos que esto (distancia coseno) se descartan.
+    # Calibrado con gemini-embedding-001: preguntas relacionadas 0.22–0.28, no relacionadas 0.37–0.53.
+    rag_distancia_maxima: float = 0.33
+    rag_max_fragmentos: int = 5
+
     @property
     def lista_modelos_gemini(self) -> tuple[str, ...]:
         return tuple(m.strip() for m in self.gemini_modelos.split(",") if m.strip())

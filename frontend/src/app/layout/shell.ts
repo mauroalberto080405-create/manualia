@@ -26,6 +26,9 @@ import { ToastService } from '../core/toast.service';
         <a routerLink="/manuales/nuevo" routerLinkActive="activo">
           <span class="icono" aria-hidden="true">add_circle</span> <span>Nuevo</span>
         </a>
+        <a routerLink="/preguntar" routerLinkActive="activo">
+          <span class="icono" aria-hidden="true">forum</span> <span>Preguntar</span>
+        </a>
       </nav>
       <div class="barra-derecha">
         <app-boton-tema />

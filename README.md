@@ -5,7 +5,7 @@
 
 **Stack:** Angular · FastAPI · PostgreSQL 16 + pgvector · Alembic · Google Apps Script · Gemini · Docker Compose
 
-> ⚠️ Proyecto en construcción (Fase 4 lista: publicación en Google Docs con Apps Script). Datos de ejemplo ficticios: "Inmobiliaria Valle Verde".
+> ⚠️ Proyecto en construcción (Fase 5 lista: base de conocimiento con búsqueda semántica y citas). Datos de ejemplo ficticios: "Inmobiliaria Valle Verde".
 
 ---
 
@@ -53,7 +53,8 @@ cd frontend && npx ng test --watch=false
 | `/manuales` | Grilla de tarjetas, buscador, filtro por estado y chips por área |
 | `/manuales/nuevo` | Notas → "Generar con IA" (con ejemplos de Valle Verde). Pestaña de audio: Fase 6 |
 | `/manuales/:id` | Vista de lectura estilo documento |
-| `/manuales/:id/editar` | Editor del borrador; pasos reordenables con arrastrar y soltar (Angular CDK) |
+| `/manuales/:id/editar` | Editor del borrador; pasos reordenables con arrastrar y soltar (Angular CDK). Admin: "Guardar y publicar" |
+| `/preguntar` | Chat con la base de conocimiento; cada respuesta muestra **chips con los manuales citados** |
 
 - Standalone components + signals, sin zone.js, rutas con lazy loading.
 - El interceptor envía las cookies solo a la API y, ante un 401, hace **un** refresh compartido y reintenta.
@@ -96,6 +97,18 @@ Necesita `GEMINI_API_KEY` en `.env`; sin ella el endpoint responde 503 con un me
 4. devuelve `{ ok, url, id }`. Si se vuelve a publicar, **reescribe el mismo Doc** en vez de duplicarlo.
 
 Está protegida con un **secreto compartido** que vive en las *propiedades del script* y en `.env`, nunca en el código.
+
+### Base de conocimiento (RAG con citas)
+
+| Endpoint | Qué hace | Acceso |
+|---|---|---|
+| `POST /preguntar` | Responde **solo** con manuales publicados y devuelve de cuáles salió la respuesta | Logueado |
+
+1. **Indexar (al publicar):** el SOP se divide en fragmentos (1 de resumen + 1 por paso, cada uno con el título del manual) → embeddings de 768 dimensiones con `gemini-embedding-001` → tabla `fragmentos` (pgvector, índice **HNSW** por distancia coseno). Indexar y publicar van en **una sola transacción**: si falla Apps Script, no quedan fragmentos a medias.
+2. **Recuperar:** embedding de la pregunta → los 5 fragmentos más cercanos (`<=>`) de manuales **publicados**. Los que superan una distancia de **0.33** se descartan (calibrado: preguntas relacionadas ≈ 0.22–0.28, no relacionadas ≈ 0.37–0.53). Si no queda ninguno: *"No encontré un manual sobre eso"* **sin llamar al modelo**.
+3. **Generar:** Gemini responde con esos fragmentos en JSON (`respuesta`, `encontrado`, `manuales_citados`). Las citas se filtran: solo valen manuales que estaban en el contexto (la IA no puede inventar fuentes).
+
+Reindexar todo (p. ej. si cambias el modelo de embeddings): `docker compose exec api python -m app.reindexar`
 👉 Guía de despliegue paso a paso: [docs/apps-script.md](docs/apps-script.md).
 
 ## 🇬🇧 How to run
@@ -125,7 +138,7 @@ docs/capturas/  Capturas de pantalla
 - [x] Fase 2 — Generar SOP desde texto con IA
 - [x] Fase 3 — Frontend Angular
 - [x] Fase 4 — Publicar en Google Docs + correo vía Apps Script
-- [ ] Fase 5 — Base de conocimiento (embeddings + RAG con citas)
+- [x] Fase 5 — Base de conocimiento (embeddings + RAG con citas)
 - [ ] Fase 6 — Audio → transcripción
 - [ ] Fase 7 — CI, capturas y video
 
@@ -144,3 +157,6 @@ docs/capturas/  Capturas de pantalla
 - La Web App de Apps Script acepta peticiones anónimas (lo exige una llamada servidor a servidor sin OAuth); la protege el secreto compartido, no una identidad de Google.
 - Publicar es síncrono y depende de Google: si Apps Script falla, el manual queda en borrador y se puede reintentar.
 - El script envía correos desde la cuenta de quien lo despliega (límite de ~100 correos/día en una cuenta personal).
+- La base de conocimiento refleja la **última versión publicada**: si un admin edita un manual publicado sin volver a publicarlo, el chat sigue respondiendo con la versión anterior.
+- El umbral de relevancia (0.33) se calibró con pocas preguntas de ejemplo; con más manuales habría que medirlo con un conjunto de preguntas de evaluación.
+- El historial del chat vive solo en el navegador (se pierde al recargar) y cada pregunta se responde sin contexto de las anteriores.

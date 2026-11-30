@@ -62,6 +62,11 @@ export const routes: Routes = [
         title: 'Editar manual · ManualIA',
         loadComponent: () => import('./paginas/manuales/editar').then((m) => m.EditarManual),
       },
+      {
+        path: 'preguntar',
+        title: 'Preguntar · ManualIA',
+        loadComponent: () => import('./paginas/preguntar/preguntar').then((m) => m.Preguntar),
+      },
     ],
   },
 

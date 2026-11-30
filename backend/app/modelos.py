@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Text, func
+from sqlalchemy import BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Index, Text, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -73,6 +73,16 @@ class Manual(Base):
 
 class Fragmento(Base):
     __tablename__ = "fragmentos"
+    __table_args__ = (
+        # HNSW: índice de vecinos cercanos aproximado; sin él, cada búsqueda recorre toda la tabla.
+        Index(
+            "ix_fragmentos_embedding_hnsw", "embedding",
+            postgresql_using="hnsw",
+            postgresql_with={"m": 16, "ef_construction": 64},
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
+        Index("ix_fragmentos_manual_id", "manual_id"),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     manual_id: Mapped[uuid.UUID | None] = mapped_column(

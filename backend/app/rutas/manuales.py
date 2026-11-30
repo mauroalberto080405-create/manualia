@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session
 from app.db import obtener_sesion
 from app.dependencias import obtener_usuario_actual, requiere_rol
 from app.esquemas import SOP, ManualDesdeTextoIn, ManualOut, ManualResumen
-from app.ia import ErrorIA, GeneradorSOP, obtener_generador_sop
+from app.conocimiento import indexar
+from app.ia import Embeddings, ErrorIA, GeneradorSOP, obtener_embeddings, obtener_generador_sop
 from app.integraciones.apps_script import (
     ErrorPublicacion,
     PublicadorDocs,
@@ -126,15 +127,23 @@ def publicar(
     _: Usuario = Depends(solo_admin),
     sesion: Session = Depends(obtener_sesion),
     publicador: PublicadorDocs = Depends(obtener_publicador),
+    embeddings: Embeddings = Depends(obtener_embeddings),
 ):
-    """Supervisión humana: solo un admin publica. Crea (o actualiza) el Google Doc y avisa al equipo."""
+    """Supervisión humana: solo un admin publica. Indexa el manual en la base de conocimiento,
+    crea (o actualiza) el Google Doc y avisa al equipo. Todo o nada: un solo commit al final."""
     manual = _obtener_o_404(sesion, manual_id)
     sop = SOP.model_validate(manual.contenido)
+    try:
+        indexar(sesion, manual, embeddings)
+    except ErrorIA:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY,
+                            "No se pudo indexar el manual en la base de conocimiento. Intenta de nuevo.")
     try:
         # Si ya tenía un Doc, se reescribe ese mismo (no se crean duplicados en Drive).
         doc = publicador.publicar(sop, extraer_doc_id(manual.url_google_doc))
     except ErrorPublicacion as error:
         log.warning("No se pudo publicar el manual %s: %s", manual_id, error)
+        sesion.rollback()  # deshace la indexación: el manual sigue en borrador y sin fragmentos nuevos
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"No se pudo publicar en Google Docs: {error}")
 
     manual.estado = "publicado"

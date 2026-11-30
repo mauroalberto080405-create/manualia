@@ -52,6 +52,17 @@ export interface ManualResumen {
   actualizado_en: string;
 }
 
+export interface Cita {
+  id: string;
+  titulo: string;
+}
+
+export interface RespuestaPregunta {
+  respuesta: string;
+  encontrado: boolean;
+  citas: Cita[];
+}
+
 export interface Manual extends ManualResumen {
   contenido: Sop;
   url_google_doc: string | null;

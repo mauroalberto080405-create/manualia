@@ -116,6 +116,21 @@ class ManualResumen(BaseModel):
     actualizado_en: datetime
 
 
+class PreguntaIn(BaseModel):
+    pregunta: str = Field(min_length=3, max_length=500)
+
+
+class Cita(BaseModel):
+    id: uuid.UUID
+    titulo: str
+
+
+class RespuestaOut(BaseModel):
+    respuesta: str
+    encontrado: bool
+    citas: list[Cita]
+
+
 class ManualOut(ManualResumen):
     contenido: SOP
     url_google_doc: str | None

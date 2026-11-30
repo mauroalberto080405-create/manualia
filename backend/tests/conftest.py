@@ -8,6 +8,8 @@ os.environ["COOKIE_SECURE"] = "true"
 # sin esto, un test podría crear Docs en Drive, enviar correos o gastar cuota de Gemini.
 for variable in ("APPS_SCRIPT_URL", "APPS_SCRIPT_SECRETO", "GEMINI_API_KEY", "SMTP_USUARIO", "SMTP_CONTRASENA_APP"):
     os.environ[variable] = ""
+# Los embeddings falsos (bolsa de palabras) dan distancias más altas que el modelo real.
+os.environ["RAG_DISTANCIA_MAXIMA"] = "0.9"
 
 import re  # noqa: E402
 
@@ -21,8 +23,8 @@ from app import modelos  # noqa: E402,F401
 from app.config import obtener_config  # noqa: E402
 from app.correo import obtener_enviador  # noqa: E402
 from app.db import Base, obtener_sesion  # noqa: E402
-from app.ia import obtener_generador_sop  # noqa: E402
-from app.ia.falsos import GeneradorSOPFalso  # noqa: E402
+from app.ia import obtener_embeddings, obtener_generador_sop, obtener_respondedor  # noqa: E402
+from app.ia.falsos import EmbeddingsFalso, GeneradorSOPFalso, RespondedorFalso  # noqa: E402
 from app.integraciones.apps_script import PublicadorFalso, obtener_publicador  # noqa: E402
 from app.modelos import Usuario  # noqa: E402
 from app.seguridad import hashear_contrasena  # noqa: E402
@@ -105,7 +107,17 @@ def publicador() -> PublicadorFalso:
 
 
 @pytest.fixture
-def cliente(fabrica_sesiones, correos, turnstile, generador, publicador):
+def embeddings() -> EmbeddingsFalso:
+    return EmbeddingsFalso()
+
+
+@pytest.fixture
+def respondedor() -> RespondedorFalso:
+    return RespondedorFalso()
+
+
+@pytest.fixture
+def cliente(fabrica_sesiones, correos, turnstile, generador, publicador, embeddings, respondedor):
     def sesion_de_prueba():
         with fabrica_sesiones() as s:
             yield s
@@ -114,6 +126,8 @@ def cliente(fabrica_sesiones, correos, turnstile, generador, publicador):
     app.dependency_overrides[obtener_enviador] = lambda: correos
     app.dependency_overrides[obtener_generador_sop] = lambda: generador
     app.dependency_overrides[obtener_publicador] = lambda: publicador
+    app.dependency_overrides[obtener_embeddings] = lambda: embeddings
+    app.dependency_overrides[obtener_respondedor] = lambda: respondedor
     app.dependency_overrides[obtener_verificador_turnstile] = lambda: (lambda token, ip: turnstile["valido"])
     limiter.reset()
     limiter.enabled = True
