@@ -21,6 +21,10 @@ class Configuracion(BaseSettings):
     cookie_secure: bool = True
     turnstile_secret: str = ""
 
+    # --- IA ---
+    gemini_api_key: str = ""
+    gemini_modelo: str = "gemini-2.5-flash"
+
     # --- Correo (si está vacío, los correos se imprimen en consola) ---
     smtp_usuario: str = ""
     smtp_contrasena_app: str = ""

@@ -1,0 +1,121 @@
+"""CRUD de manuales y generación del SOP con IA."""
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session
+
+from app.db import obtener_sesion
+from app.dependencias import obtener_usuario_actual, requiere_rol
+from app.esquemas import SOP, ManualDesdeTextoIn, ManualOut, ManualResumen
+from app.ia import ErrorIA, GeneradorSOP, obtener_generador_sop
+from app.limites import limiter
+from app.modelos import Manual, Usuario
+
+router = APIRouter(prefix="/manuales", tags=["manuales"])
+
+editor_o_admin = requiere_rol("editor", "admin")
+
+
+def _obtener_o_404(sesion: Session, manual_id: uuid.UUID) -> Manual:
+    manual = sesion.get(Manual, manual_id)
+    if manual is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Manual no encontrado")
+    return manual
+
+
+def _exigir_permiso(manual: Manual, usuario: Usuario) -> None:
+    """Un editor solo toca SUS borradores; el admin puede todo."""
+    if usuario.rol == "admin":
+        return
+    if manual.autor_id != usuario.id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Solo puedes modificar tus propios manuales")
+    if manual.estado == "publicado":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Solo un admin puede modificar un manual publicado")
+
+
+def _aplicar_sop(manual: Manual, sop: SOP) -> None:
+    # Las columnas sueltas duplican campos del JSON para poder filtrar y buscar rápido.
+    manual.titulo = sop.titulo
+    manual.area = sop.area
+    manual.objetivo = sop.objetivo
+    manual.contenido = sop.model_dump(mode="json")
+
+
+@router.post("/desde-texto", status_code=status.HTTP_201_CREATED, response_model=ManualOut)
+@limiter.limit("10/minute")
+def crear_desde_texto(
+    datos: ManualDesdeTextoIn,
+    request: Request,
+    usuario: Usuario = Depends(editor_o_admin),
+    sesion: Session = Depends(obtener_sesion),
+    generador: GeneradorSOP = Depends(obtener_generador_sop),
+):
+    try:
+        sop = generador.generar(datos.notas, datos.area)
+    except ErrorIA:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY,
+                            "La IA no pudo generar el manual. Intenta de nuevo en unos segundos.")
+
+    manual = Manual(fuente="texto", transcripcion=datos.notas, estado="borrador", autor_id=usuario.id)
+    _aplicar_sop(manual, sop)
+    sesion.add(manual)
+    sesion.commit()
+    sesion.refresh(manual)
+    return manual
+
+
+@router.get("", response_model=list[ManualResumen])
+def listar(
+    area: str | None = None,
+    estado: str | None = None,
+    q: str | None = None,
+    _: Usuario = Depends(obtener_usuario_actual),
+    sesion: Session = Depends(obtener_sesion),
+):
+    consulta = select(Manual).order_by(Manual.actualizado_en.desc())
+    if area:
+        consulta = consulta.where(Manual.area == area)
+    if estado:
+        consulta = consulta.where(Manual.estado == estado)
+    if q:
+        patron = f"%{q}%"  # SQLAlchemy lo envía como parámetro: sin inyección SQL
+        consulta = consulta.where(or_(Manual.titulo.ilike(patron), Manual.objetivo.ilike(patron)))
+    return sesion.scalars(consulta).all()
+
+
+@router.get("/{manual_id}", response_model=ManualOut)
+def ver(
+    manual_id: uuid.UUID,
+    _: Usuario = Depends(obtener_usuario_actual),
+    sesion: Session = Depends(obtener_sesion),
+):
+    return _obtener_o_404(sesion, manual_id)
+
+
+@router.put("/{manual_id}", response_model=ManualOut)
+def editar(
+    manual_id: uuid.UUID,
+    sop: SOP,
+    usuario: Usuario = Depends(editor_o_admin),
+    sesion: Session = Depends(obtener_sesion),
+):
+    manual = _obtener_o_404(sesion, manual_id)
+    _exigir_permiso(manual, usuario)
+    _aplicar_sop(manual, sop)
+    sesion.commit()
+    sesion.refresh(manual)
+    return manual
+
+
+@router.delete("/{manual_id}", status_code=status.HTTP_204_NO_CONTENT)
+def borrar(
+    manual_id: uuid.UUID,
+    usuario: Usuario = Depends(editor_o_admin),
+    sesion: Session = Depends(obtener_sesion),
+):
+    manual = _obtener_o_404(sesion, manual_id)
+    _exigir_permiso(manual, usuario)
+    sesion.delete(manual)
+    sesion.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

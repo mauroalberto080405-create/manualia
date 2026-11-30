@@ -13,5 +13,8 @@ PyJWT==2.10.1
 slowapi==0.1.9
 httpx==0.28.1
 
+# IA
+google-genai==3.6.1
+
 # Pruebas
 pytest==8.3.4

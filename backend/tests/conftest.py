@@ -17,6 +17,10 @@ from app import modelos  # noqa: E402,F401
 from app.config import obtener_config  # noqa: E402
 from app.correo import obtener_enviador  # noqa: E402
 from app.db import Base, obtener_sesion  # noqa: E402
+from app.ia import obtener_generador_sop  # noqa: E402
+from app.ia.falsos import GeneradorSOPFalso  # noqa: E402
+from app.modelos import Usuario  # noqa: E402
+from app.seguridad import hashear_contrasena  # noqa: E402
 from app.limites import bloqueo, limiter  # noqa: E402
 from app.main import app  # noqa: E402
 from app.seguridad import obtener_verificador_turnstile  # noqa: E402
@@ -86,13 +90,19 @@ def turnstile() -> dict:
 
 
 @pytest.fixture
-def cliente(fabrica_sesiones, correos, turnstile):
+def generador() -> GeneradorSOPFalso:
+    return GeneradorSOPFalso()
+
+
+@pytest.fixture
+def cliente(fabrica_sesiones, correos, turnstile, generador):
     def sesion_de_prueba():
         with fabrica_sesiones() as s:
             yield s
 
     app.dependency_overrides[obtener_sesion] = sesion_de_prueba
     app.dependency_overrides[obtener_enviador] = lambda: correos
+    app.dependency_overrides[obtener_generador_sop] = lambda: generador
     app.dependency_overrides[obtener_verificador_turnstile] = lambda: (lambda token, ip: turnstile["valido"])
     limiter.reset()
     limiter.enabled = True
@@ -100,3 +110,25 @@ def cliente(fabrica_sesiones, correos, turnstile):
     # https: las cookies son Secure y el cliente solo las reenvía por https
     yield TestClient(app, base_url="https://testserver")
     app.dependency_overrides.clear()
+
+
+CONTRASENA_PRUEBAS = "Secreta123"
+
+
+@pytest.fixture
+def logueado_como(cliente, fabrica_sesiones):
+    """Crea un usuario verificado con ese rol y devuelve un cliente con su sesión iniciada.
+    Cada cliente tiene su propio frasco de cookies: sirve para simular varios usuarios."""
+
+    def _crear(email: str = "editor@ejemplo.com", rol: str = "editor") -> TestClient:
+        with fabrica_sesiones() as s:
+            s.add(Usuario(nombre=email.split("@")[0], email=email, rol=rol, verificado=True,
+                          hash_contrasena=hashear_contrasena(CONTRASENA_PRUEBAS)))
+            s.commit()
+        otro = TestClient(app, base_url="https://testserver")
+        respuesta = otro.post("/auth/login", json={
+            "email": email, "contrasena": CONTRASENA_PRUEBAS, "turnstile_token": "x"})
+        assert respuesta.status_code == 200
+        return otro
+
+    return _crear

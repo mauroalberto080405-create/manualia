@@ -5,7 +5,7 @@ from slowapi.errors import RateLimitExceeded
 
 from app.config import obtener_config
 from app.limites import limiter
-from app.rutas import auth
+from app.rutas import auth, manuales
 
 config = obtener_config()
 
@@ -23,6 +23,7 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
+app.include_router(manuales.router)
 
 
 @app.get("/salud")
