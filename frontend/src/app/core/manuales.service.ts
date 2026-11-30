@@ -1,0 +1,42 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+
+import { API_URL } from './config';
+import { EstadoManual, Manual, ManualResumen, Sop } from './modelos';
+
+export interface FiltrosManuales {
+  q?: string;
+  estado?: EstadoManual | '';
+  area?: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ManualesService {
+  private readonly http = inject(HttpClient);
+  private readonly url = `${API_URL}/manuales`;
+
+  listar(filtros: FiltrosManuales = {}): Observable<ManualResumen[]> {
+    let params = new HttpParams();
+    for (const [clave, valor] of Object.entries(filtros)) {
+      if (valor) params = params.set(clave, valor);
+    }
+    return this.http.get<ManualResumen[]>(this.url, { params });
+  }
+
+  obtener(id: string): Observable<Manual> {
+    return this.http.get<Manual>(`${this.url}/${id}`);
+  }
+
+  crearDesdeTexto(notas: string, area: string | null): Observable<Manual> {
+    return this.http.post<Manual>(`${this.url}/desde-texto`, { notas, area: area || null });
+  }
+
+  actualizar(id: string, sop: Sop): Observable<Manual> {
+    return this.http.put<Manual>(`${this.url}/${id}`, sop);
+  }
+
+  borrar(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.url}/${id}`);
+  }
+}

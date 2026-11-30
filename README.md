@@ -5,7 +5,7 @@
 
 **Stack:** Angular · FastAPI · PostgreSQL 16 + pgvector · Alembic · Google Apps Script · Gemini · Docker Compose
 
-> ⚠️ Proyecto en construcción (Fase 2 lista: SOP desde texto con IA). Datos de ejemplo ficticios: "Inmobiliaria Valle Verde".
+> ⚠️ Proyecto en construcción (Fase 3 lista: frontend Angular). Datos de ejemplo ficticios: "Inmobiliaria Valle Verde".
 
 ---
 
@@ -14,6 +14,14 @@
 ```bash
 cp .env.example .env        # completa los valores
 docker compose up --build   # API en http://localhost:8000 · BD en :5432
+```
+
+Frontend (Angular 22, en otra terminal):
+
+```bash
+cd frontend
+npm install
+npm start                   # http://localhost:4200  (ng serve --poll 2000, necesario en OneDrive)
 ```
 
 - Health check: `GET http://localhost:8000/salud` → `{"estado": "ok"}`
@@ -25,11 +33,31 @@ docker compose up --build   # API en http://localhost:8000 · BD en :5432
 
 ### Pruebas
 
-Usan una BD Postgres aparte (`manualia_test`, se crea sola), un correo falso y un Turnstile falso:
+Backend: usan una BD Postgres aparte (`manualia_test`, se crea sola), un correo falso, un Turnstile falso y una IA falsa:
 
 ```bash
 docker compose exec api pytest -v
 ```
+
+Frontend (Vitest): `AuthService`, interceptor de auth, lista de manuales y `App`:
+
+```bash
+cd frontend && npx ng test --watch=false
+```
+
+### Frontend
+
+| Ruta | Pantalla |
+|---|---|
+| `/login`, `/registro`, `/verificar`, `/olvide`, `/restablecer` | Auth completo con Turnstile y validación en vivo de la contraseña |
+| `/manuales` | Grilla de tarjetas, buscador, filtro por estado y chips por área |
+| `/manuales/nuevo` | Notas → "Generar con IA" (con ejemplos de Valle Verde). Pestaña de audio: Fase 6 |
+| `/manuales/:id` | Vista de lectura estilo documento |
+| `/manuales/:id/editar` | Editor del borrador; pasos reordenables con arrastrar y soltar (Angular CDK) |
+
+- Standalone components + signals, sin zone.js, rutas con lazy loading.
+- El interceptor envía las cookies solo a la API y, ante un 401, hace **un** refresh compartido y reintenta.
+- Modo claro/oscuro (recordado en el navegador), tipografía Inter, íconos Material Symbols, skeletons y toasts. Probado a 375 px.
 
 ### Autenticación (hecha a mano)
 
@@ -83,7 +111,7 @@ docs/capturas/  Capturas de pantalla
 - [x] Fase 0 — Repo, Docker Compose (API + pgvector), `.env.example`, Alembic
 - [x] Fase 1 — Autenticación propia (bcrypt, JWT en cookies HttpOnly, verificación y recuperación por correo, Turnstile)
 - [x] Fase 2 — Generar SOP desde texto con IA
-- [ ] Fase 3 — Frontend Angular
+- [x] Fase 3 — Frontend Angular
 - [ ] Fase 4 — Publicar en Google Docs + correo vía Apps Script
 - [ ] Fase 5 — Base de conocimiento (embeddings + RAG con citas)
 - [ ] Fase 6 — Audio → transcripción
@@ -99,3 +127,5 @@ docs/capturas/  Capturas de pantalla
 - Las notas originales se guardan en la columna `transcripcion` (se usa para audio y texto).
 - Gemini (plan gratuito) a veces está saturado: hay reintentos para 503/429, timeout de 45 s por llamada y una cadena de modelos de respaldo (`GEMINI_MODELOS`). Aun así, en horas pico generar un SOP puede tardar 1–2 minutos o fallar con 502.
 - La llamada a la IA es síncrona: el usuario espera la respuesta. Con más tráfico convendría una cola de tareas.
+- La URL de la API y la site key de Turnstile están fijas en `frontend/src/app/core/config.ts` (valores de desarrollo); para publicar habría que moverlas a archivos de entorno.
+- Los permisos en el frontend solo esconden botones: quien decide es siempre el backend.
