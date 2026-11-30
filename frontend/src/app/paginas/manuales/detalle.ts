@@ -7,13 +7,15 @@ import { mensajeDeError } from '../../core/errores';
 import { ManualesService } from '../../core/manuales.service';
 import { Manual } from '../../core/modelos';
 import { ToastService } from '../../core/toast.service';
-import { puedeModificar } from './permisos';
+import { mensajeConfirmarPublicacion, puedeModificar } from './permisos';
 
 @Component({
   selector: 'app-detalle-manual',
   imports: [RouterLink, DatePipe],
   template: `
-    <a routerLink="/manuales" class="volver"><span class="icono" aria-hidden="true">arrow_back</span> Manuales</a>
+    <a routerLink="/manuales" class="volver"
+      ><span class="icono" aria-hidden="true">arrow_back</span> Manuales</a
+    >
 
     @if (cargando()) {
       <article class="documento esqueleto-documento" aria-busy="true">
@@ -33,8 +35,28 @@ import { puedeModificar } from './permisos';
           <a class="btn btn-secundario" [routerLink]="['/manuales', m.id, 'editar']">
             <span class="icono" aria-hidden="true">edit</span> Editar
           </a>
-          <button type="button" class="btn btn-peligro-suave" [disabled]="borrando()" (click)="borrar(m)">
+          <button
+            type="button"
+            class="btn btn-peligro-suave"
+            [disabled]="borrando()"
+            (click)="borrar(m)"
+          >
             <span class="icono" aria-hidden="true">delete</span> Borrar
+          </button>
+        }
+        @if (auth.esAdmin()) {
+          <button
+            type="button"
+            class="btn btn-primario"
+            [disabled]="publicando()"
+            (click)="publicar(m)"
+          >
+            @if (publicando()) {
+              <span class="spinner" aria-hidden="true"></span> Publicando…
+            } @else {
+              <span class="icono" aria-hidden="true">publish</span>
+              {{ m.estado === 'publicado' ? 'Volver a publicar' : 'Publicar' }}
+            }
           </button>
         }
       </div>
@@ -48,9 +70,24 @@ import { puedeModificar } from './permisos';
           <h1>{{ m.contenido.titulo }}</h1>
           <p class="objetivo">{{ m.contenido.objetivo }}</p>
           <dl class="ficha">
-            <div><dt>Alcance</dt><dd>{{ m.contenido.alcance || '—' }}</dd></div>
-            <div><dt>Tiempo estimado</dt><dd>{{ m.contenido.tiempo_estimado_min !== null ? m.contenido.tiempo_estimado_min + ' min' : '(por confirmar)' }}</dd></div>
-            <div><dt>Actualizado</dt><dd>{{ m.actualizado_en | date: 'd MMM y, HH:mm' }}</dd></div>
+            <div>
+              <dt>Alcance</dt>
+              <dd>{{ m.contenido.alcance || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Tiempo estimado</dt>
+              <dd>
+                {{
+                  m.contenido.tiempo_estimado_min !== null
+                    ? m.contenido.tiempo_estimado_min + ' min'
+                    : '(por confirmar)'
+                }}
+              </dd>
+            </div>
+            <div>
+              <dt>Actualizado</dt>
+              <dd>{{ m.actualizado_en | date: 'd MMM y, HH:mm' }}</dd>
+            </div>
           </dl>
         </header>
 
@@ -58,7 +95,9 @@ import { puedeModificar } from './permisos';
           <section>
             <h2>Responsables</h2>
             <ul class="etiquetas">
-              @for (r of m.contenido.responsables; track $index) { <li class="chip">{{ r }}</li> }
+              @for (r of m.contenido.responsables; track $index) {
+                <li class="chip">{{ r }}</li>
+              }
             </ul>
           </section>
         }
@@ -67,7 +106,9 @@ import { puedeModificar } from './permisos';
           <section>
             <h2>Antes de empezar</h2>
             <ul class="lista-check">
-              @for (r of m.contenido.requisitos_previos; track $index) { <li>{{ r }}</li> }
+              @for (r of m.contenido.requisitos_previos; track $index) {
+                <li>{{ r }}</li>
+              }
             </ul>
           </section>
         }
@@ -80,9 +121,13 @@ import { puedeModificar } from './permisos';
                 <span class="paso-numero" aria-hidden="true">{{ p.numero }}</span>
                 <div>
                   <h3>{{ p.accion }}</h3>
-                  @if (p.detalle) { <p>{{ p.detalle }}</p> }
+                  @if (p.detalle) {
+                    <p>{{ p.detalle }}</p>
+                  }
                   @if (p.responsable) {
-                    <p class="paso-responsable"><span class="icono" aria-hidden="true">person</span> {{ p.responsable }}</p>
+                    <p class="paso-responsable">
+                      <span class="icono" aria-hidden="true">person</span> {{ p.responsable }}
+                    </p>
                   }
                 </div>
               </li>
@@ -94,7 +139,9 @@ import { puedeModificar } from './permisos';
           <section class="advertencias" aria-label="Advertencias">
             <h2><span class="icono" aria-hidden="true">warning</span> Advertencias</h2>
             <ul>
-              @for (a of m.contenido.advertencias; track $index) { <li>{{ a }}</li> }
+              @for (a of m.contenido.advertencias; track $index) {
+                <li>{{ a }}</li>
+              }
             </ul>
           </section>
         }
@@ -125,14 +172,17 @@ export class DetalleManual {
   readonly id = input.required<string>();
 
   private readonly servicio = inject(ManualesService);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
 
   protected readonly manual = signal<Manual | null>(null);
   protected readonly cargando = signal(true);
   protected readonly borrando = signal(false);
-  protected readonly puedeEditar = computed(() => puedeModificar(this.manual(), this.auth.usuario()));
+  protected readonly publicando = signal(false);
+  protected readonly puedeEditar = computed(() =>
+    puedeModificar(this.manual(), this.auth.usuario()),
+  );
 
   constructor() {
     effect(() => {
@@ -152,6 +202,22 @@ export class DetalleManual {
       error: (e) => {
         this.toast.error(mensajeDeError(e));
         this.borrando.set(false);
+      },
+    });
+  }
+
+  publicar(manual: Manual): void {
+    if (!confirm(mensajeConfirmarPublicacion(manual.titulo, manual.estado === 'publicado'))) return;
+    this.publicando.set(true);
+    this.servicio.publicar(manual.id).subscribe({
+      next: (actualizado) => {
+        this.manual.set(actualizado);
+        this.publicando.set(false);
+        this.toast.exito('Publicado: se creó el Google Doc y se avisó al equipo por correo.');
+      },
+      error: (e) => {
+        this.publicando.set(false);
+        this.toast.error(mensajeDeError(e));
       },
     });
   }

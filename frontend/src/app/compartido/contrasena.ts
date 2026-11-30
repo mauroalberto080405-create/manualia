@@ -10,7 +10,8 @@ export const REGLAS_CONTRASENA = [
 
 export function contrasenaFuerte(control: AbstractControl<string>): ValidationErrors | null {
   const valor = control.value ?? '';
-  const ok = REGLAS_CONTRASENA.every((r) => r.cumple(valor)) && new TextEncoder().encode(valor).length <= 72;
+  const ok =
+    REGLAS_CONTRASENA.every((r) => r.cumple(valor)) && new TextEncoder().encode(valor).length <= 72;
   return ok ? null : { contrasenaDebil: true };
 }
 
@@ -20,7 +21,9 @@ export function contrasenaFuerte(control: AbstractControl<string>): ValidationEr
     <ul class="reglas" aria-label="Requisitos de la contraseña">
       @for (regla of reglas(); track regla.texto) {
         <li [class.cumple]="regla.cumple">
-          <span class="icono" aria-hidden="true">{{ regla.cumple ? 'check_circle' : 'radio_button_unchecked' }}</span>
+          <span class="icono" aria-hidden="true">{{
+            regla.cumple ? 'check_circle' : 'radio_button_unchecked'
+          }}</span>
           {{ regla.texto }}
         </li>
       }

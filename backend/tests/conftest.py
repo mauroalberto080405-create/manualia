@@ -19,6 +19,7 @@ from app.correo import obtener_enviador  # noqa: E402
 from app.db import Base, obtener_sesion  # noqa: E402
 from app.ia import obtener_generador_sop  # noqa: E402
 from app.ia.falsos import GeneradorSOPFalso  # noqa: E402
+from app.integraciones.apps_script import PublicadorFalso, obtener_publicador  # noqa: E402
 from app.modelos import Usuario  # noqa: E402
 from app.seguridad import hashear_contrasena  # noqa: E402
 from app.limites import bloqueo, limiter  # noqa: E402
@@ -95,7 +96,12 @@ def generador() -> GeneradorSOPFalso:
 
 
 @pytest.fixture
-def cliente(fabrica_sesiones, correos, turnstile, generador):
+def publicador() -> PublicadorFalso:
+    return PublicadorFalso()
+
+
+@pytest.fixture
+def cliente(fabrica_sesiones, correos, turnstile, generador, publicador):
     def sesion_de_prueba():
         with fabrica_sesiones() as s:
             yield s
@@ -103,6 +109,7 @@ def cliente(fabrica_sesiones, correos, turnstile, generador):
     app.dependency_overrides[obtener_sesion] = sesion_de_prueba
     app.dependency_overrides[obtener_enviador] = lambda: correos
     app.dependency_overrides[obtener_generador_sop] = lambda: generador
+    app.dependency_overrides[obtener_publicador] = lambda: publicador
     app.dependency_overrides[obtener_verificador_turnstile] = lambda: (lambda token, ip: turnstile["valido"])
     limiter.reset()
     limiter.enabled = True

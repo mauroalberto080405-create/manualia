@@ -1,4 +1,13 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, inject, output, signal, viewChild } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  OnDestroy,
+  inject,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 
 import { TURNSTILE_SITE_KEY } from '../core/config';
 import { TemaService } from '../core/tema.service';
@@ -43,7 +52,9 @@ function cargarTurnstile(): Promise<void> {
   template: `
     <div #contenedor class="turnstile"></div>
     @if (fallo()) {
-      <p class="campo-error">No se pudo cargar la verificación anti-bots. Revisa tu conexión y recarga la página.</p>
+      <p class="campo-error">
+        No se pudo cargar la verificación anti-bots. Revisa tu conexión y recarga la página.
+      </p>
     }
   `,
 })

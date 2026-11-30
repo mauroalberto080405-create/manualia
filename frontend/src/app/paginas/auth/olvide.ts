@@ -24,7 +24,9 @@ import { mensajeDeError } from '../../core/errores';
           </div>
         } @else {
           <h1>¿Olvidaste tu contraseña?</h1>
-          <p class="texto-suave">Te enviaremos un enlace para elegir una nueva. Vence en 30 minutos.</p>
+          <p class="texto-suave">
+            Te enviaremos un enlace para elegir una nueva. Vence en 30 minutos.
+          </p>
 
           <form [formGroup]="form" (ngSubmit)="enviar()" novalidate>
             <label class="campo">
@@ -40,7 +42,9 @@ import { mensajeDeError } from '../../core/errores';
             }
 
             <button class="btn btn-primario btn-bloque" type="submit" [disabled]="enviando()">
-              @if (enviando()) { <span class="spinner" aria-hidden="true"></span> }
+              @if (enviando()) {
+                <span class="spinner" aria-hidden="true"></span>
+              }
               Enviar enlace
             </button>
           </form>

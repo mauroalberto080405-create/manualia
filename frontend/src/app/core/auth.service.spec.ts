@@ -6,7 +6,13 @@ import { AuthService } from './auth.service';
 import { API_URL } from './config';
 import { Usuario } from './modelos';
 
-const USUARIO: Usuario = { id: 'u1', nombre: 'Ana', email: 'ana@ejemplo.com', rol: 'editor', verificado: true };
+const USUARIO: Usuario = {
+  id: 'u1',
+  nombre: 'Ana',
+  email: 'ana@ejemplo.com',
+  rol: 'editor',
+  verificado: true,
+};
 const DATOS_LOGIN = { email: 'ana@ejemplo.com', contrasena: 'Secreta123', turnstile_token: 'x' };
 
 describe('AuthService', () => {
@@ -14,7 +20,9 @@ describe('AuthService', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
     auth = TestBed.inject(AuthService);
     http = TestBed.inject(HttpTestingController);
   });
@@ -44,7 +52,9 @@ describe('AuthService', () => {
 
   it('asegurarSesion deja al usuario en null si no hay sesión', async () => {
     const promesa = auth.asegurarSesion();
-    http.expectOne(`${API_URL}/auth/yo`).flush({ detail: 'No autenticado' }, { status: 401, statusText: 'Unauthorized' });
+    http
+      .expectOne(`${API_URL}/auth/yo`)
+      .flush({ detail: 'No autenticado' }, { status: 401, statusText: 'Unauthorized' });
     await promesa;
     expect(auth.logueado()).toBe(false);
   });

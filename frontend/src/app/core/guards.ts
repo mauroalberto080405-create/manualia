@@ -9,7 +9,9 @@ export const soloLogueados: CanActivateFn = async (_ruta, estado) => {
   const auth = inject(AuthService);
   const router = inject(Router);
   await auth.asegurarSesion();
-  return auth.logueado() || router.createUrlTree(['/login'], { queryParams: { volver: estado.url } });
+  return (
+    auth.logueado() || router.createUrlTree(['/login'], { queryParams: { volver: estado.url } })
+  );
 };
 
 export const soloInvitados: CanActivateFn = async () => {

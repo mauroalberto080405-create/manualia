@@ -12,9 +12,15 @@ import { ToastService } from '../core/toast.service';
   template: `
     <a class="saltar" href="#contenido">Saltar al contenido</a>
     <header class="barra">
-      <a routerLink="/manuales" class="marca"><span class="marca-logo">M</span> <span class="marca-texto">ManualIA</span></a>
+      <a routerLink="/manuales" class="marca"
+        ><span class="marca-logo">M</span> <span class="marca-texto">ManualIA</span></a
+      >
       <nav class="barra-nav" aria-label="Principal">
-        <a routerLink="/manuales" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">
+        <a
+          routerLink="/manuales"
+          routerLinkActive="activo"
+          [routerLinkActiveOptions]="{ exact: true }"
+        >
           <span class="icono" aria-hidden="true">menu_book</span> <span>Manuales</span>
         </a>
         <a routerLink="/manuales/nuevo" routerLinkActive="activo">
@@ -29,7 +35,13 @@ import { ToastService } from '../core/toast.service';
             <span class="chip chip-{{ usuario.rol }}">{{ usuario.rol }}</span>
           </span>
         }
-        <button type="button" class="btn-icono" (click)="salir()" aria-label="Cerrar sesión" title="Cerrar sesión">
+        <button
+          type="button"
+          class="btn-icono"
+          (click)="salir()"
+          aria-label="Cerrar sesión"
+          title="Cerrar sesión"
+        >
           <span class="icono" aria-hidden="true">logout</span>
         </button>
       </div>

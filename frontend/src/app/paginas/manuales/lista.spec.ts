@@ -8,12 +8,24 @@ import { ListaManuales } from './lista';
 
 const MANUALES: ManualResumen[] = [
   {
-    id: 'm1', titulo: 'Anular una venta', area: 'Ventas', objetivo: 'Revertir una separación',
-    estado: 'borrador', fuente: 'texto', autor_id: 'u1', actualizado_en: '2026-11-30T10:00:00Z',
+    id: 'm1',
+    titulo: 'Anular una venta',
+    area: 'Ventas',
+    objetivo: 'Revertir una separación',
+    estado: 'borrador',
+    fuente: 'texto',
+    autor_id: 'u1',
+    actualizado_en: '2026-11-30T10:00:00Z',
   },
   {
-    id: 'm2', titulo: 'Enviar el reporte semanal', area: 'Administración', objetivo: 'Informar avances',
-    estado: 'publicado', fuente: 'texto', autor_id: 'u1', actualizado_en: '2026-11-29T10:00:00Z',
+    id: 'm2',
+    titulo: 'Enviar el reporte semanal',
+    area: 'Administración',
+    objetivo: 'Informar avances',
+    estado: 'publicado',
+    fuente: 'texto',
+    autor_id: 'u1',
+    actualizado_en: '2026-11-29T10:00:00Z',
   },
 ];
 

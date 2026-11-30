@@ -1,15 +1,23 @@
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
-import { FormArray, FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormArray,
+  FormControl,
+  FormGroup,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { switchMap } from 'rxjs';
 
 import { AuthService } from '../../core/auth.service';
 import { mensajeDeError } from '../../core/errores';
 import { ManualesService } from '../../core/manuales.service';
 import { Manual, Sop } from '../../core/modelos';
 import { ToastService } from '../../core/toast.service';
-import { puedeModificar } from './permisos';
+import { mensajeConfirmarPublicacion, puedeModificar } from './permisos';
 
 type FormPaso = FormGroup<{
   accion: FormControl<string>;
@@ -23,7 +31,9 @@ type ListaTexto = 'responsables' | 'requisitos_previos' | 'advertencias';
   selector: 'app-editar-manual',
   imports: [ReactiveFormsModule, RouterLink, NgTemplateOutlet, CdkDropList, CdkDrag, CdkDragHandle],
   template: `
-    <a [routerLink]="['/manuales', id()]" class="volver"><span class="icono" aria-hidden="true">arrow_back</span> Volver al manual</a>
+    <a [routerLink]="['/manuales', id()]" class="volver"
+      ><span class="icono" aria-hidden="true">arrow_back</span> Volver al manual</a
+    >
 
     @if (cargando()) {
       <div class="documento esqueleto-documento" aria-busy="true">
@@ -36,12 +46,26 @@ type ListaTexto = 'responsables' | 'requisitos_previos' | 'advertencias';
         <div class="pagina-cabecera">
           <div>
             <h1>Revisar y editar</h1>
-            <p class="texto-suave">Corrige lo que la IA no entendió y completa lo marcado como <em>(por confirmar)</em>.</p>
+            <p class="texto-suave">
+              Corrige lo que la IA no entendió y completa lo marcado como <em>(por confirmar)</em>.
+            </p>
           </div>
           <div class="acciones">
             <a class="btn btn-secundario" [routerLink]="['/manuales', id()]">Cancelar</a>
+            @if (auth.esAdmin()) {
+              <button
+                type="button"
+                class="btn btn-secundario"
+                [disabled]="guardando()"
+                (click)="guardar(true)"
+              >
+                <span class="icono" aria-hidden="true">publish</span> Guardar y publicar
+              </button>
+            }
             <button type="submit" class="btn btn-primario" [disabled]="guardando()">
-              @if (guardando()) { <span class="spinner" aria-hidden="true"></span> }
+              @if (guardando()) {
+                <span class="spinner" aria-hidden="true"></span>
+              }
               Guardar
             </button>
           </div>
@@ -63,7 +87,12 @@ type ListaTexto = 'responsables' | 'requisitos_previos' | 'advertencias';
             </label>
             <label class="campo">
               <span>Tiempo estimado (min)</span>
-              <input type="number" min="0" formControlName="tiempo_estimado_min" placeholder="(por confirmar)" />
+              <input
+                type="number"
+                min="0"
+                formControlName="tiempo_estimado_min"
+                placeholder="(por confirmar)"
+              />
             </label>
           </div>
           <label class="campo">
@@ -79,23 +108,52 @@ type ListaTexto = 'responsables' | 'requisitos_previos' | 'advertencias';
         <section class="panel">
           <div class="panel-cabecera">
             <h2>Pasos</h2>
-            <span class="texto-suave">Arrastra <span class="icono" aria-hidden="true">drag_indicator</span> para reordenar</span>
+            <span class="texto-suave"
+              >Arrastra <span class="icono" aria-hidden="true">drag_indicator</span> para
+              reordenar</span
+            >
           </div>
           <ol class="pasos-editor" cdkDropList (cdkDropListDropped)="soltarPaso($event)">
             @for (paso of form.controls.pasos.controls; track paso; let i = $index) {
               <li class="paso-editor" cdkDrag [formGroup]="paso">
                 <div class="paso-editor-lado">
-                  <button type="button" class="btn-icono asa" cdkDragHandle aria-label="Arrastrar para reordenar">
+                  <button
+                    type="button"
+                    class="btn-icono asa"
+                    cdkDragHandle
+                    aria-label="Arrastrar para reordenar"
+                  >
                     <span class="icono" aria-hidden="true">drag_indicator</span>
                   </button>
                   <span class="paso-numero">{{ i + 1 }}</span>
                 </div>
                 <div class="paso-editor-campos">
-                  <input type="text" formControlName="accion" placeholder="Acción (ej. Registrar al cliente)" aria-label="Acción del paso {{ i + 1 }}" />
-                  <textarea rows="2" formControlName="detalle" placeholder="Detalle" aria-label="Detalle del paso {{ i + 1 }}"></textarea>
-                  <input type="text" formControlName="responsable" placeholder="Responsable" aria-label="Responsable del paso {{ i + 1 }}" />
+                  <input
+                    type="text"
+                    formControlName="accion"
+                    placeholder="Acción (ej. Registrar al cliente)"
+                    aria-label="Acción del paso {{ i + 1 }}"
+                  />
+                  <textarea
+                    rows="2"
+                    formControlName="detalle"
+                    placeholder="Detalle"
+                    aria-label="Detalle del paso {{ i + 1 }}"
+                  ></textarea>
+                  <input
+                    type="text"
+                    formControlName="responsable"
+                    placeholder="Responsable"
+                    aria-label="Responsable del paso {{ i + 1 }}"
+                  />
                 </div>
-                <button type="button" class="btn-icono" (click)="quitarPaso(i)" [disabled]="form.controls.pasos.length === 1" aria-label="Quitar paso {{ i + 1 }}">
+                <button
+                  type="button"
+                  class="btn-icono"
+                  (click)="quitarPaso(i)"
+                  [disabled]="form.controls.pasos.length === 1"
+                  aria-label="Quitar paso {{ i + 1 }}"
+                >
                   <span class="icono" aria-hidden="true">delete</span>
                 </button>
               </li>
@@ -107,20 +165,62 @@ type ListaTexto = 'responsables' | 'requisitos_previos' | 'advertencias';
         </section>
 
         <div class="fila">
-          <ng-container *ngTemplateOutlet="lista; context: { nombre: 'responsables', titulo: 'Responsables', placeholder: 'Ej. Asesor comercial' }" />
-          <ng-container *ngTemplateOutlet="lista; context: { nombre: 'requisitos_previos', titulo: 'Antes de empezar', placeholder: 'Ej. Acceso al sistema de ventas' }" />
+          <ng-container
+            *ngTemplateOutlet="
+              lista;
+              context: {
+                nombre: 'responsables',
+                titulo: 'Responsables',
+                placeholder: 'Ej. Asesor comercial',
+              }
+            "
+          />
+          <ng-container
+            *ngTemplateOutlet="
+              lista;
+              context: {
+                nombre: 'requisitos_previos',
+                titulo: 'Antes de empezar',
+                placeholder: 'Ej. Acceso al sistema de ventas',
+              }
+            "
+          />
         </div>
-        <ng-container *ngTemplateOutlet="lista; context: { nombre: 'advertencias', titulo: 'Advertencias', placeholder: 'Ej. No borrar al cliente del sistema' }" />
+        <ng-container
+          *ngTemplateOutlet="
+            lista;
+            context: {
+              nombre: 'advertencias',
+              titulo: 'Advertencias',
+              placeholder: 'Ej. No borrar al cliente del sistema',
+            }
+          "
+        />
 
         <section class="panel">
           <h2>Preguntas frecuentes</h2>
           @for (faq of form.controls.preguntas_frecuentes.controls; track faq; let i = $index) {
             <div class="faq-editor" [formGroup]="faq">
               <div class="paso-editor-campos">
-                <input type="text" formControlName="pregunta" placeholder="Pregunta" aria-label="Pregunta {{ i + 1 }}" />
-                <textarea rows="2" formControlName="respuesta" placeholder="Respuesta" aria-label="Respuesta {{ i + 1 }}"></textarea>
+                <input
+                  type="text"
+                  formControlName="pregunta"
+                  placeholder="Pregunta"
+                  aria-label="Pregunta {{ i + 1 }}"
+                />
+                <textarea
+                  rows="2"
+                  formControlName="respuesta"
+                  placeholder="Respuesta"
+                  aria-label="Respuesta {{ i + 1 }}"
+                ></textarea>
               </div>
-              <button type="button" class="btn-icono" (click)="form.controls.preguntas_frecuentes.removeAt(i)" aria-label="Quitar pregunta {{ i + 1 }}">
+              <button
+                type="button"
+                class="btn-icono"
+                (click)="form.controls.preguntas_frecuentes.removeAt(i)"
+                aria-label="Quitar pregunta {{ i + 1 }}"
+              >
                 <span class="icono" aria-hidden="true">delete</span>
               </button>
             </div>
@@ -136,8 +236,18 @@ type ListaTexto = 'responsables' | 'requisitos_previos' | 'advertencias';
           <h2>{{ titulo }}</h2>
           @for (control of listaDe(nombre).controls; track control; let i = $index) {
             <div class="item-lista">
-              <input type="text" [formControl]="control" [placeholder]="placeholder" [attr.aria-label]="titulo + ' ' + (i + 1)" />
-              <button type="button" class="btn-icono" (click)="listaDe(nombre).removeAt(i)" [attr.aria-label]="'Quitar ' + (i + 1)">
+              <input
+                type="text"
+                [formControl]="control"
+                [placeholder]="placeholder"
+                [attr.aria-label]="titulo + ' ' + (i + 1)"
+              />
+              <button
+                type="button"
+                class="btn-icono"
+                (click)="listaDe(nombre).removeAt(i)"
+                [attr.aria-label]="'Quitar ' + (i + 1)"
+              >
                 <span class="icono" aria-hidden="true">close</span>
               </button>
             </div>
@@ -155,7 +265,7 @@ export class EditarManual {
 
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly servicio = inject(ManualesService);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
 
@@ -193,7 +303,11 @@ export class EditarManual {
 
   agregarPaso(accion = '', detalle = '', responsable = ''): void {
     this.form.controls.pasos.push(
-      this.fb.group({ accion: [accion, Validators.required], detalle: [detalle], responsable: [responsable] }),
+      this.fb.group({
+        accion: [accion, Validators.required],
+        detalle: [detalle],
+        responsable: [responsable],
+      }),
     );
   }
 
@@ -209,19 +323,36 @@ export class EditarManual {
   }
 
   agregarFaq(pregunta = '', respuesta = ''): void {
-    this.form.controls.preguntas_frecuentes.push(this.fb.group({ pregunta: [pregunta], respuesta: [respuesta] }));
+    this.form.controls.preguntas_frecuentes.push(
+      this.fb.group({ pregunta: [pregunta], respuesta: [respuesta] }),
+    );
   }
 
-  guardar(): void {
+  /** Guarda el borrador; si `publicarDespues` (solo admin), además lo publica en Google Docs. */
+  guardar(publicarDespues = false): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.toast.error('Revisa los campos marcados: el título, el área, el objetivo y cada acción son obligatorios.');
+      this.toast.error(
+        'Revisa los campos marcados: el título, el área, el objetivo y cada acción son obligatorios.',
+      );
       return;
     }
+    const sop = this.aSop();
+    const yaPublicado = this.manual()?.estado === 'publicado';
+    if (publicarDespues && !confirm(mensajeConfirmarPublicacion(sop.titulo, yaPublicado))) return;
+
     this.guardando.set(true);
-    this.servicio.actualizar(this.id(), this.aSop()).subscribe({
+    const guardado$ = this.servicio.actualizar(this.id(), sop);
+    const flujo$ = publicarDespues
+      ? guardado$.pipe(switchMap(() => this.servicio.publicar(this.id())))
+      : guardado$;
+    flujo$.subscribe({
       next: () => {
-        this.toast.exito('Cambios guardados');
+        this.toast.exito(
+          publicarDespues
+            ? 'Guardado y publicado: se actualizó el Google Doc y se avisó al equipo.'
+            : 'Cambios guardados',
+        );
         void this.router.navigate(['/manuales', this.id()]);
       },
       error: (e) => {

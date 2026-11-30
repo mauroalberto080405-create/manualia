@@ -62,7 +62,9 @@ export class AuthService {
 
   logout(): Observable<Mensaje> {
     // finalize: aunque el servidor falle, en el navegador la sesión se cierra igual.
-    return this.http.post<Mensaje>(`${this.url}/logout`, {}).pipe(finalize(() => this.limpiarSesion()));
+    return this.http
+      .post<Mensaje>(`${this.url}/logout`, {})
+      .pipe(finalize(() => this.limpiarSesion()));
   }
 
   /** Si varias peticiones reciben 401 a la vez, todas comparten UN solo refresh. */

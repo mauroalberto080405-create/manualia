@@ -5,8 +5,16 @@ import { TemaService } from '../core/tema.service';
 @Component({
   selector: 'app-boton-tema',
   template: `
-    <button type="button" class="btn-icono" (click)="tema.alternar()" [attr.aria-label]="etiqueta()" [title]="etiqueta()">
-      <span class="icono" aria-hidden="true">{{ tema.tema() === 'oscuro' ? 'light_mode' : 'dark_mode' }}</span>
+    <button
+      type="button"
+      class="btn-icono"
+      (click)="tema.alternar()"
+      [attr.aria-label]="etiqueta()"
+      [title]="etiqueta()"
+    >
+      <span class="icono" aria-hidden="true">{{
+        tema.tema() === 'oscuro' ? 'light_mode' : 'dark_mode'
+      }}</span>
     </button>
   `,
 })

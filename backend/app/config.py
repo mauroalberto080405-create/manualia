@@ -30,6 +30,10 @@ class Configuracion(BaseSettings):
     def lista_modelos_gemini(self) -> tuple[str, ...]:
         return tuple(m.strip() for m in self.gemini_modelos.split(",") if m.strip())
 
+    # --- Google Apps Script (publicar en Google Docs + correo al equipo) ---
+    apps_script_url: str = ""
+    apps_script_secreto: str = ""
+
     # --- Correo (si está vacío, los correos se imprimen en consola) ---
     smtp_usuario: str = ""
     smtp_contrasena_app: str = ""

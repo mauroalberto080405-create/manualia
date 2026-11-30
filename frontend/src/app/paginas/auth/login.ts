@@ -43,8 +43,14 @@ import { ToastService } from '../../core/toast.service';
             <p class="alerta alerta-error" role="alert">{{ error() }}</p>
           }
 
-          <button class="btn btn-primario btn-bloque" type="submit" [disabled]="enviando() || !token()">
-            @if (enviando()) { <span class="spinner" aria-hidden="true"></span> }
+          <button
+            class="btn btn-primario btn-bloque"
+            type="submit"
+            [disabled]="enviando() || !token()"
+          >
+            @if (enviando()) {
+              <span class="spinner" aria-hidden="true"></span>
+            }
             Entrar
           </button>
         </form>

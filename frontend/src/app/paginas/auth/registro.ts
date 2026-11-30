@@ -22,7 +22,10 @@ import { mensajeDeError } from '../../core/errores';
           <div class="estado-final">
             <span class="icono icono-grande exito" aria-hidden="true">mark_email_read</span>
             <h1>Revisa tu correo</h1>
-            <p>Te enviamos un enlace a <strong>{{ form.controls.email.value }}</strong> para activar tu cuenta. Vence en 24 horas.</p>
+            <p>
+              Te enviamos un enlace a <strong>{{ form.controls.email.value }}</strong> para activar
+              tu cuenta. Vence en 24 horas.
+            </p>
             <a routerLink="/login" class="btn btn-secundario btn-bloque">Ir a iniciar sesión</a>
           </div>
         } @else {
@@ -58,8 +61,14 @@ import { mensajeDeError } from '../../core/errores';
               <p class="alerta alerta-error" role="alert">{{ error() }}</p>
             }
 
-            <button class="btn btn-primario btn-bloque" type="submit" [disabled]="enviando() || !token()">
-              @if (enviando()) { <span class="spinner" aria-hidden="true"></span> }
+            <button
+              class="btn btn-primario btn-bloque"
+              type="submit"
+              [disabled]="enviando() || !token()"
+            >
+              @if (enviando()) {
+                <span class="spinner" aria-hidden="true"></span>
+              }
               Crear cuenta
             </button>
           </form>
@@ -79,7 +88,9 @@ export class Registro {
     email: ['', [Validators.required, Validators.email]],
     contrasena: ['', [Validators.required, contrasenaFuerte]],
   });
-  protected readonly contrasena = toSignal(this.form.controls.contrasena.valueChanges, { initialValue: '' });
+  protected readonly contrasena = toSignal(this.form.controls.contrasena.valueChanges, {
+    initialValue: '',
+  });
   protected readonly token = signal<string | null>(null);
   protected readonly enviando = signal(false);
   protected readonly enviado = signal(false);

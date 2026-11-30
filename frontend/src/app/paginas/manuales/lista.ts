@@ -25,7 +25,12 @@ import { ToastService } from '../../core/toast.service';
       <label class="buscador">
         <span class="icono" aria-hidden="true">search</span>
         <span class="solo-lectores">Buscar manuales</span>
-        <input type="search" placeholder="Buscar por título u objetivo…" [value]="busqueda()" (input)="buscar($any($event.target).value)" />
+        <input
+          type="search"
+          placeholder="Buscar por título u objetivo…"
+          [value]="busqueda()"
+          (input)="buscar($any($event.target).value)"
+        />
       </label>
       <label class="selector">
         <span class="solo-lectores">Estado</span>
@@ -39,9 +44,18 @@ import { ToastService } from '../../core/toast.service';
 
     @if (areas().length > 1) {
       <div class="chips-filtro" role="group" aria-label="Filtrar por área">
-        <button type="button" class="chip-filtro" [class.activo]="!area()" (click)="area.set('')">Todas</button>
+        <button type="button" class="chip-filtro" [class.activo]="!area()" (click)="area.set('')">
+          Todas
+        </button>
         @for (a of areas(); track a) {
-          <button type="button" class="chip-filtro" [class.activo]="area() === a" (click)="area.set(a)">{{ a }}</button>
+          <button
+            type="button"
+            class="chip-filtro"
+            [class.activo]="area() === a"
+            (click)="area.set(a)"
+          >
+            {{ a }}
+          </button>
         }
       </div>
     }
@@ -80,7 +94,9 @@ import { ToastService } from '../../core/toast.service';
             <h2 class="tarjeta-titulo">{{ m.titulo }}</h2>
             <p class="tarjeta-objetivo">{{ m.objetivo }}</p>
             <p class="tarjeta-pie">
-              <span class="icono" aria-hidden="true">{{ m.fuente === 'audio' ? 'mic' : 'notes' }}</span>
+              <span class="icono" aria-hidden="true">{{
+                m.fuente === 'audio' ? 'mic' : 'notes'
+              }}</span>
               Actualizado {{ m.actualizado_en | date: 'd MMM y, HH:mm' }}
             </p>
           </a>
@@ -99,12 +115,16 @@ export class ListaManuales implements OnDestroy {
   protected readonly estado = signal<EstadoManual | ''>('');
   protected readonly area = signal('');
 
-  protected readonly areas = computed(() => [...new Set(this.manuales().map((m) => m.area))].sort());
+  protected readonly areas = computed(() =>
+    [...new Set(this.manuales().map((m) => m.area))].sort(),
+  );
   protected readonly visibles = computed(() => {
     const area = this.area();
     return area ? this.manuales().filter((m) => m.area === area) : this.manuales();
   });
-  protected readonly hayFiltros = computed(() => !!(this.busqueda() || this.estado() || this.area()));
+  protected readonly hayFiltros = computed(
+    () => !!(this.busqueda() || this.estado() || this.area()),
+  );
 
   private temporizador?: ReturnType<typeof setTimeout>;
   private ultimaPeticion = 0;

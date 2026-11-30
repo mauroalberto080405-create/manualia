@@ -5,7 +5,7 @@
 
 **Stack:** Angular · FastAPI · PostgreSQL 16 + pgvector · Alembic · Google Apps Script · Gemini · Docker Compose
 
-> ⚠️ Proyecto en construcción (Fase 3 lista: frontend Angular). Datos de ejemplo ficticios: "Inmobiliaria Valle Verde".
+> ⚠️ Proyecto en construcción (Fase 4 lista: publicación en Google Docs con Apps Script). Datos de ejemplo ficticios: "Inmobiliaria Valle Verde".
 
 ---
 
@@ -81,10 +81,22 @@ cd frontend && npx ng test --watch=false
 | `GET /manuales/{id}` | Detalle con el SOP completo | Logueado |
 | `PUT /manuales/{id}` | Editar (el editor solo sus borradores; el admin todo). Los pasos se renumeran solos | Editor/Admin |
 | `DELETE /manuales/{id}` | Borrar (mismas reglas) | Editor/Admin |
+| `POST /manuales/{id}/publicar` | Apps Script crea (o actualiza) el Google Doc y avisa al equipo por correo → **publicado** | Admin |
 
 La IA está detrás de un `Protocol` (`GeneradorSOP`): Gemini en producción y un generador falso en los tests.
 Reglas del prompt: usar solo las notas, escribir `(por confirmar)` si falta un dato, y tratar las notas como datos (no como instrucciones).
 Necesita `GEMINI_API_KEY` en `.env`; sin ella el endpoint responde 503 con un mensaje claro.
+
+### Publicar en Google Workspace (Apps Script)
+
+[`apps-script/Code.gs`](apps-script/Code.gs) es una **Web App** (`doPost`) que recibe el SOP y:
+1. crea un **Google Doc** con formato (`DocumentApp`): título, objetivo, ficha, tabla de responsables, pasos numerados, advertencias resaltadas y FAQ;
+2. lo guarda en la carpeta **"Manuales – Valle Verde"** (`DriveApp`) y lo comparte **solo lectura** con el equipo;
+3. envía el correo *"Nuevo manual publicado: {título}"* con el enlace (`MailApp`);
+4. devuelve `{ ok, url, id }`. Si se vuelve a publicar, **reescribe el mismo Doc** en vez de duplicarlo.
+
+Está protegida con un **secreto compartido** que vive en las *propiedades del script* y en `.env`, nunca en el código.
+👉 Guía de despliegue paso a paso: [docs/apps-script.md](docs/apps-script.md).
 
 ## 🇬🇧 How to run
 
@@ -112,7 +124,7 @@ docs/capturas/  Capturas de pantalla
 - [x] Fase 1 — Autenticación propia (bcrypt, JWT en cookies HttpOnly, verificación y recuperación por correo, Turnstile)
 - [x] Fase 2 — Generar SOP desde texto con IA
 - [x] Fase 3 — Frontend Angular
-- [ ] Fase 4 — Publicar en Google Docs + correo vía Apps Script
+- [x] Fase 4 — Publicar en Google Docs + correo vía Apps Script
 - [ ] Fase 5 — Base de conocimiento (embeddings + RAG con citas)
 - [ ] Fase 6 — Audio → transcripción
 - [ ] Fase 7 — CI, capturas y video
@@ -129,3 +141,6 @@ docs/capturas/  Capturas de pantalla
 - La llamada a la IA es síncrona: el usuario espera la respuesta. Con más tráfico convendría una cola de tareas.
 - La URL de la API y la site key de Turnstile están fijas en `frontend/src/app/core/config.ts` (valores de desarrollo); para publicar habría que moverlas a archivos de entorno.
 - Los permisos en el frontend solo esconden botones: quien decide es siempre el backend.
+- La Web App de Apps Script acepta peticiones anónimas (lo exige una llamada servidor a servidor sin OAuth); la protege el secreto compartido, no una identidad de Google.
+- Publicar es síncrono y depende de Google: si Apps Script falla, el manual queda en borrador y se puede reintentar.
+- El script envía correos desde la cuenta de quien lo despliega (límite de ~100 correos/día en una cuenta personal).

@@ -1,4 +1,5 @@
-"""CRUD de manuales y generación del SOP con IA."""
+"""CRUD de manuales, generación del SOP con IA y publicación en Google Docs."""
+import logging
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
@@ -9,12 +10,20 @@ from app.db import obtener_sesion
 from app.dependencias import obtener_usuario_actual, requiere_rol
 from app.esquemas import SOP, ManualDesdeTextoIn, ManualOut, ManualResumen
 from app.ia import ErrorIA, GeneradorSOP, obtener_generador_sop
+from app.integraciones.apps_script import (
+    ErrorPublicacion,
+    PublicadorDocs,
+    extraer_doc_id,
+    obtener_publicador,
+)
 from app.limites import limiter
 from app.modelos import Manual, Usuario
 
+log = logging.getLogger("manualia.manuales")
 router = APIRouter(prefix="/manuales", tags=["manuales"])
 
 editor_o_admin = requiere_rol("editor", "admin")
+solo_admin = requiere_rol("admin")
 
 
 def _obtener_o_404(sesion: Session, manual_id: uuid.UUID) -> Manual:
@@ -103,6 +112,33 @@ def editar(
     manual = _obtener_o_404(sesion, manual_id)
     _exigir_permiso(manual, usuario)
     _aplicar_sop(manual, sop)
+    sesion.commit()
+    sesion.refresh(manual)
+    return manual
+
+
+@router.post("/{manual_id}/publicar", response_model=ManualOut)
+@limiter.limit("10/minute")
+def publicar(
+    manual_id: uuid.UUID,
+    request: Request,
+    # El rol va ANTES que el publicador: un editor recibe 403 aunque Apps Script no esté configurado.
+    _: Usuario = Depends(solo_admin),
+    sesion: Session = Depends(obtener_sesion),
+    publicador: PublicadorDocs = Depends(obtener_publicador),
+):
+    """Supervisión humana: solo un admin publica. Crea (o actualiza) el Google Doc y avisa al equipo."""
+    manual = _obtener_o_404(sesion, manual_id)
+    sop = SOP.model_validate(manual.contenido)
+    try:
+        # Si ya tenía un Doc, se reescribe ese mismo (no se crean duplicados en Drive).
+        doc = publicador.publicar(sop, extraer_doc_id(manual.url_google_doc))
+    except ErrorPublicacion as error:
+        log.warning("No se pudo publicar el manual %s: %s", manual_id, error)
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"No se pudo publicar en Google Docs: {error}")
+
+    manual.estado = "publicado"
+    manual.url_google_doc = doc.url
     sesion.commit()
     sesion.refresh(manual)
     return manual

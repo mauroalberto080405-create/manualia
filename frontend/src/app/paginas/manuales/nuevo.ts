@@ -20,10 +20,24 @@ const MAXIMO = 20_000;
     </div>
 
     <div class="pestanas" role="tablist">
-      <button type="button" role="tab" class="pestana" [class.activa]="pestana() === 'notas'" [attr.aria-selected]="pestana() === 'notas'" (click)="pestana.set('notas')">
+      <button
+        type="button"
+        role="tab"
+        class="pestana"
+        [class.activa]="pestana() === 'notas'"
+        [attr.aria-selected]="pestana() === 'notas'"
+        (click)="pestana.set('notas')"
+      >
         <span class="icono" aria-hidden="true">edit_note</span> Escribir notas
       </button>
-      <button type="button" role="tab" class="pestana" [class.activa]="pestana() === 'audio'" [attr.aria-selected]="pestana() === 'audio'" (click)="pestana.set('audio')">
+      <button
+        type="button"
+        role="tab"
+        class="pestana"
+        [class.activa]="pestana() === 'audio'"
+        [attr.aria-selected]="pestana() === 'audio'"
+        (click)="pestana.set('audio')"
+      >
         <span class="icono" aria-hidden="true">mic</span> Subir audio
       </button>
     </div>
@@ -32,7 +46,10 @@ const MAXIMO = 20_000;
       <div class="panel vacio">
         <span class="icono icono-grande" aria-hidden="true">graphic_eq</span>
         <h2>Próximamente</h2>
-        <p>Subir un audio (mp3, m4a o wav de hasta 5 minutos) llega en la Fase 6. Por ahora, escribe o pega tus notas.</p>
+        <p>
+          Subir un audio (mp3, m4a o wav de hasta 5 minutos) llega en la Fase 6. Por ahora, escribe
+          o pega tus notas.
+        </p>
       </div>
     } @else if (generando()) {
       <div class="panel generando" aria-live="polite" aria-busy="true">
@@ -40,14 +57,18 @@ const MAXIMO = 20_000;
           <span class="spinner" aria-hidden="true"></span>
           <div>
             <strong>La IA está redactando tu manual…</strong>
-            <p class="texto-suave">{{ segundos() }} s · Si Gemini está saturado puede tardar 1–2 minutos.</p>
+            <p class="texto-suave">
+              {{ segundos() }} s · Si Gemini está saturado puede tardar 1–2 minutos.
+            </p>
           </div>
         </div>
         <div class="documento esqueleto-documento">
           <span class="esqueleto esqueleto-titulo"></span>
           <span class="esqueleto" style="width: 85%"></span>
           @for (i of [1, 2, 3, 4]; track i) {
-            <div class="esqueleto-paso"><span class="esqueleto esqueleto-numero"></span><span class="esqueleto"></span></div>
+            <div class="esqueleto-paso">
+              <span class="esqueleto esqueleto-numero"></span><span class="esqueleto"></span>
+            </div>
           }
         </div>
       </div>
@@ -56,24 +77,41 @@ const MAXIMO = 20_000;
         <div class="ejemplos">
           <span class="texto-suave">¿Sin notas a mano? Prueba un ejemplo:</span>
           @for (e of ejemplos; track e.titulo) {
-            <button type="button" class="chip-filtro" (click)="usarEjemplo(e)">{{ e.titulo }}</button>
+            <button type="button" class="chip-filtro" (click)="usarEjemplo(e)">
+              {{ e.titulo }}
+            </button>
           }
         </div>
 
         <label class="campo">
           <span>Notas del proceso</span>
-          <textarea rows="12" placeholder="Describe el proceso como se lo contarías a un compañero nuevo: qué se hace, en qué orden, quién lo hace y qué cuidados hay que tener…" [value]="notas()" (input)="notas.set($any($event.target).value)"></textarea>
+          <textarea
+            rows="12"
+            placeholder="Describe el proceso como se lo contarías a un compañero nuevo: qué se hace, en qué orden, quién lo hace y qué cuidados hay que tener…"
+            [value]="notas()"
+            (input)="notas.set($any($event.target).value)"
+          ></textarea>
           <small class="contador" [class.campo-error]="largo() > 0 && !valido()">
             {{ largo() }} / {{ maximo }} caracteres
-            @if (largo() > 0 && largo() < minimo) { · mínimo {{ minimo }} }
+            @if (largo() > 0 && largo() < minimo) {
+              · mínimo {{ minimo }}
+            }
           </small>
         </label>
 
         <label class="campo campo-corto">
           <span>Área <span class="texto-suave">(opcional)</span></span>
-          <input type="text" list="areas" placeholder="Ventas, Administración…" [value]="area()" (input)="area.set($any($event.target).value)" />
+          <input
+            type="text"
+            list="areas"
+            placeholder="Ventas, Administración…"
+            [value]="area()"
+            (input)="area.set($any($event.target).value)"
+          />
           <datalist id="areas">
-            @for (a of areas; track a) { <option [value]="a"></option> }
+            @for (a of areas; track a) {
+              <option [value]="a"></option>
+            }
           </datalist>
         </label>
 

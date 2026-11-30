@@ -8,7 +8,13 @@ import { AuthService } from './auth.service';
 import { API_URL } from './config';
 import { Usuario } from './modelos';
 
-const USUARIO: Usuario = { id: 'u1', nombre: 'Ana', email: 'ana@ejemplo.com', rol: 'editor', verificado: true };
+const USUARIO: Usuario = {
+  id: 'u1',
+  nombre: 'Ana',
+  email: 'ana@ejemplo.com',
+  rol: 'editor',
+  verificado: true,
+};
 const NO_AUTORIZADO = { status: 401, statusText: 'Unauthorized' };
 
 describe('authInterceptor', () => {
@@ -18,7 +24,11 @@ describe('authInterceptor', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+        provideRouter([]),
+      ],
     });
     http = TestBed.inject(HttpClient);
     backend = TestBed.inject(HttpTestingController);
@@ -68,7 +78,9 @@ describe('authInterceptor', () => {
 
   it('no intenta refresh cuando falla el propio login (evita bucles)', () => {
     http.post(`${API_URL}/auth/login`, {}).subscribe({ error: () => undefined });
-    backend.expectOne(`${API_URL}/auth/login`).flush({ detail: 'Credenciales inválidas' }, NO_AUTORIZADO);
+    backend
+      .expectOne(`${API_URL}/auth/login`)
+      .flush({ detail: 'Credenciales inválidas' }, NO_AUTORIZADO);
     backend.expectNone(`${API_URL}/auth/refresh`);
   });
 });

@@ -39,4 +39,9 @@ export class ManualesService {
   borrar(id: string): Observable<void> {
     return this.http.delete<void>(`${this.url}/${id}`);
   }
+
+  /** Solo admin: crea/actualiza el Google Doc vía Apps Script y avisa al equipo por correo. */
+  publicar(id: string): Observable<Manual> {
+    return this.http.post<Manual>(`${this.url}/${id}/publicar`, {});
+  }
 }

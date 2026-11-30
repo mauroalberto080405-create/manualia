@@ -1,6 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { BotonTema } from '../../compartido/boton-tema';
@@ -38,7 +44,9 @@ function coinciden(grupo: AbstractControl): ValidationErrors | null {
           </div>
         } @else {
           <h1>Elige una nueva contraseña</h1>
-          <p class="texto-suave">Por seguridad, se cerrarán tus sesiones abiertas en otros dispositivos.</p>
+          <p class="texto-suave">
+            Por seguridad, se cerrarán tus sesiones abiertas en otros dispositivos.
+          </p>
 
           <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
             <label class="campo">
@@ -60,7 +68,9 @@ function coinciden(grupo: AbstractControl): ValidationErrors | null {
             }
 
             <button class="btn btn-primario btn-bloque" type="submit" [disabled]="enviando()">
-              @if (enviando()) { <span class="spinner" aria-hidden="true"></span> }
+              @if (enviando()) {
+                <span class="spinner" aria-hidden="true"></span>
+              }
               Guardar contraseña
             </button>
           </form>
@@ -80,7 +90,9 @@ export class Restablecer {
     },
     { validators: coinciden },
   );
-  protected readonly contrasena = toSignal(this.form.controls.contrasena.valueChanges, { initialValue: '' });
+  protected readonly contrasena = toSignal(this.form.controls.contrasena.valueChanges, {
+    initialValue: '',
+  });
   protected readonly enviando = signal(false);
   protected readonly listo = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
