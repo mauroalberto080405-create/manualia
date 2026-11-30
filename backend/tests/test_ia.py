@@ -1,5 +1,93 @@
+from types import SimpleNamespace
+
+import httpx
+import pytest
+from google.genai import errors
+
 from app.esquemas import SOP
+from app.ia import ErrorIA
+from app.ia.gemini import GeneradorSOPGemini
 from app.ia.prompts import INSTRUCCIONES_SOP, construir_prompt_sop
+
+SOP_JSON = SOP.model_validate({
+    "titulo": "Agendar visita", "area": "Ventas", "objetivo": "x", "alcance": "x",
+    "responsables": [], "requisitos_previos": [], "advertencias": [], "preguntas_frecuentes": [],
+    "tiempo_estimado_min": None, "pasos": [{"numero": 1, "accion": "a", "detalle": "", "responsable": ""}],
+}).model_dump_json()
+
+
+class ModelosFalsos:
+    """Imita `cliente.models`: devuelve (o lanza) lo que le digamos, en orden."""
+
+    def __init__(self, *resultados):
+        self.resultados = list(resultados)
+        self.llamadas = 0
+        self.modelos_usados: list[str] = []
+
+    def generate_content(self, *, model, **_):
+        self.llamadas += 1
+        self.modelos_usados.append(model)
+        resultado = self.resultados.pop(0)
+        if isinstance(resultado, Exception):
+            raise resultado
+        return SimpleNamespace(text=resultado)
+
+
+def gemini_con(*resultados, modelos=("modelo-a",)) -> tuple[GeneradorSOPGemini, ModelosFalsos]:
+    generador = GeneradorSOPGemini(api_key="clave-falsa", modelos=modelos, esperas=(0, 0))
+    modelos = ModelosFalsos(*resultados)
+    generador._cliente = SimpleNamespace(models=modelos)
+    return generador, modelos
+
+
+def error_api(codigo: int) -> errors.APIError:
+    clase = errors.ServerError if codigo >= 500 else errors.ClientError
+    return clase(codigo, {"error": {"code": codigo, "message": "simulado", "status": "X"}})
+
+
+def test_gemini_reintenta_si_hay_alta_demanda():
+    generador, modelos = gemini_con(error_api(503), error_api(429), SOP_JSON)
+    assert generador.generar("notas de prueba").titulo == "Agendar visita"
+    assert modelos.llamadas == 3
+
+
+def test_gemini_se_rinde_tras_3_intentos():
+    generador, modelos = gemini_con(error_api(503), error_api(503), error_api(503))
+    with pytest.raises(ErrorIA):
+        generador.generar("notas de prueba")
+    assert modelos.llamadas == 3
+
+
+def test_gemini_no_reintenta_errores_permanentes():
+    generador, modelos = gemini_con(error_api(404), SOP_JSON)  # p. ej. modelo inexistente
+    with pytest.raises(ErrorIA):
+        generador.generar("notas de prueba")
+    assert modelos.llamadas == 1
+
+
+def test_gemini_pasa_al_modelo_de_respaldo_si_el_principal_esta_saturado():
+    generador, modelos = gemini_con(error_api(503), error_api(503), error_api(503), SOP_JSON,
+                                    modelos=("principal", "respaldo"))
+    assert generador.generar("notas de prueba").titulo == "Agendar visita"
+    assert modelos.modelos_usados == ["principal"] * 3 + ["respaldo"]
+
+
+def test_gemini_timeout_salta_al_siguiente_modelo_sin_reintentar():
+    generador, modelos = gemini_con(httpx.ReadTimeout("lento"), SOP_JSON, modelos=("lento", "rapido"))
+    assert generador.generar("notas de prueba").titulo == "Agendar visita"
+    assert modelos.modelos_usados == ["lento", "rapido"]
+
+
+def test_gemini_504_salta_al_siguiente_modelo_sin_reintentar():
+    generador, modelos = gemini_con(error_api(504), SOP_JSON, modelos=("lento", "rapido"))
+    assert generador.generar("notas de prueba").titulo == "Agendar visita"
+    assert modelos.modelos_usados == ["lento", "rapido"]
+
+
+def test_gemini_json_invalido_es_error_ia():
+    generador, _ = gemini_con('{"titulo": "x"}')
+    with pytest.raises(ErrorIA):
+        generador.generar("notas de prueba")
 
 
 def test_prompt_delimita_las_notas_y_pide_no_inventar():

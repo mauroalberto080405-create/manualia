@@ -17,10 +17,10 @@ class GeneradorSOP(Protocol):
 
 
 @lru_cache
-def _gemini(api_key: str, modelo: str) -> GeneradorSOP:
+def _gemini(api_key: str, modelos: tuple[str, ...]) -> GeneradorSOP:
     from app.ia.gemini import GeneradorSOPGemini  # import perezoso: los tests no cargan el SDK
 
-    return GeneradorSOPGemini(api_key, modelo)
+    return GeneradorSOPGemini(api_key, modelos)
 
 
 def obtener_generador_sop() -> GeneradorSOP:
@@ -29,4 +29,4 @@ def obtener_generador_sop() -> GeneradorSOP:
     if not cfg.gemini_api_key:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
                             "La IA no está configurada: falta GEMINI_API_KEY en el .env")
-    return _gemini(cfg.gemini_api_key, cfg.gemini_modelo)
+    return _gemini(cfg.gemini_api_key, cfg.lista_modelos_gemini)

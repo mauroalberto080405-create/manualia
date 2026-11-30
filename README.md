@@ -97,3 +97,5 @@ docs/capturas/  Capturas de pantalla
 - Aún no hay reenvío del correo de verificación.
 - La IA puede equivocarse aunque el JSON sea válido: por eso todo SOP nace como **borrador** y una persona lo revisa antes de publicarlo.
 - Las notas originales se guardan en la columna `transcripcion` (se usa para audio y texto).
+- Gemini (plan gratuito) a veces está saturado: hay reintentos para 503/429, timeout de 45 s por llamada y una cadena de modelos de respaldo (`GEMINI_MODELOS`). Aun así, en horas pico generar un SOP puede tardar 1–2 minutos o fallar con 502.
+- La llamada a la IA es síncrona: el usuario espera la respuesta. Con más tráfico convendría una cola de tareas.

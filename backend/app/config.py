@@ -23,7 +23,12 @@ class Configuracion(BaseSettings):
 
     # --- IA ---
     gemini_api_key: str = ""
-    gemini_modelo: str = "gemini-2.5-flash"
+    # Separados por coma: si el primero está saturado, se prueba el siguiente.
+    gemini_modelos: str = "gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash"
+
+    @property
+    def lista_modelos_gemini(self) -> tuple[str, ...]:
+        return tuple(m.strip() for m in self.gemini_modelos.split(",") if m.strip())
 
     # --- Correo (si está vacío, los correos se imprimen en consola) ---
     smtp_usuario: str = ""
