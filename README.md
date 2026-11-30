@@ -1,167 +1,243 @@
 # ManualIA
 
-> 🇪🇸 Generador de manuales de procesos (SOP) con IA y base de conocimiento consultable.
-> 🇬🇧 AI-powered Standard Operating Procedure (SOP) generator with a searchable knowledge base.
+[![CI](https://github.com/mauroalberto080405-create/manualia/actions/workflows/ci.yml/badge.svg)](https://github.com/mauroalberto080405-create/manualia/actions/workflows/ci.yml)
+![Angular](https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-Python%203.13-009688?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20%2B%20pgvector-4169E1?logo=postgresql&logoColor=white)
+![Gemini](https://img.shields.io/badge/IA-Gemini-8E75B2?logo=googlegemini&logoColor=white)
+![Apps Script](https://img.shields.io/badge/Google-Apps%20Script-4285F4?logo=google&logoColor=white)
 
-**Stack:** Angular · FastAPI · PostgreSQL 16 + pgvector · Alembic · Google Apps Script · Gemini · Docker Compose
+> 🇪🇸 **Generador de manuales de procesos (SOP) con IA y base de conocimiento consultable.** Graba o escribe cómo se hace un proceso; la IA lo convierte en un manual claro, una persona lo revisa, se publica en Google Docs y el equipo puede preguntarle al chat "¿cómo anulo una venta?".
+>
+> 🇬🇧 **AI-powered Standard Operating Procedure (SOP) generator with a searchable knowledge base.** Record or type how a process works; AI turns it into a clear manual, a human reviews it, it gets published to Google Docs, and the team can ask the chat "how do I cancel a sale?".
 
-> ⚠️ Proyecto en construcción (Fase 6 lista: manuales desde audio). Datos de ejemplo ficticios: "Inmobiliaria Valle Verde".
+![Chat de la base de conocimiento respondiendo con su fuente](docs/capturas/06-preguntar.png)
+
+**[🇪🇸 Español](#-español) · [🇬🇧 English](#-english)**
+
+> Datos de ejemplo **ficticios**: la empresa "Inmobiliaria Valle Verde" no existe.
 
 ---
 
-## 🇪🇸 Cómo correrlo
+## 🇪🇸 Español
 
-```bash
-cp .env.example .env        # completa los valores
-docker compose up --build   # API en http://localhost:8000 · BD en :5432
+### El problema
+
+En muchas empresas los procesos viven en la cabeza de una sola persona. Documentarlos toma tiempo, así que nadie lo hace, y cuando esa persona falta, nadie sabe cómo anular una venta o enviar el reporte semanal.
+
+### La solución
+
+1. Alguien **graba un audio** o **pega sus notas** explicando el proceso.
+2. La IA lo convierte en un **SOP estructurado** (objetivo, responsables, pasos, advertencias, FAQ) y lo guarda como **borrador**.
+3. Una persona lo **revisa y corrige**: la IA nunca publica sola.
+4. Un admin lo **publica**: se crea un **Google Doc** con formato en Drive y se avisa al equipo por **correo** (Google Apps Script).
+5. El manual entra a la **base de conocimiento**: cualquiera pregunta en el chat y la IA responde **solo con manuales publicados**, citando de cuál sacó la respuesta.
+
+```mermaid
+flowchart LR
+    U["👤 Editor<br/>notas o audio"] --> API["FastAPI"]
+    API -- "transcribir y redactar" --> G["Gemini"]
+    API -- "borrador" --> DB[("PostgreSQL<br/>+ pgvector")]
+    R["👤 Admin<br/>revisa y publica"] --> API
+    API -- "fragmentos + embeddings" --> DB
+    API -- "SOP en JSON" --> AS["Google Apps Script"]
+    AS --> D["📄 Google Doc en Drive"]
+    AS --> M["✉️ Correo al equipo"]
+    Q["👥 Equipo<br/>pregunta en el chat"] --> API
+    DB -- "5 fragmentos más cercanos" --> API
 ```
 
-Frontend (Angular 22, en otra terminal):
+### Funcionalidades
+
+- **Autenticación hecha a mano** (sin Firebase): registro con verificación por correo, login con JWT en cookies HttpOnly, refresh rotativo con detección de reutilización, recuperación de contraseña, roles `admin`/`editor`, Cloudflare Turnstile y límite de intentos.
+- **SOP desde texto o audio** (MP3/M4A/WAV, ≤ 10 MB, ≤ 5 min) con salida JSON estructurada y validada.
+- **Editor de borradores** con pasos reordenables (arrastrar y soltar).
+- **Publicación en Google Workspace**: Google Doc con formato + correo al equipo; volver a publicar actualiza el mismo Doc.
+- **Base de conocimiento (RAG)** con búsqueda semántica en pgvector y **citas verificadas**.
+- **Interfaz** moderna con modo oscuro, responsive (375 px), skeletons y toasts.
+
+### Capturas
+
+| Lista de manuales | Manual publicado (vista de lectura) |
+|---|---|
+| ![Lista](docs/capturas/02-manuales.png) | ![Manual](docs/capturas/03-manual.png) |
+| **Revisar y editar el borrador** | **Subir un audio** |
+| ![Editor](docs/capturas/04-editor.png) | ![Audio](docs/capturas/05-subir-audio.png) |
+| **Modo oscuro** | **Móvil (375 px)** |
+| ![Oscuro](docs/capturas/07-modo-oscuro.png) | <img src="docs/capturas/08-movil.png" width="260" alt="Móvil"> |
+
+### Stack
+
+| Capa | Tecnología |
+|---|---|
+| Frontend | Angular 22 (standalone, signals, sin zone.js), Angular CDK, Vitest |
+| Backend | FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic, slowapi, pytest |
+| Base de datos | PostgreSQL 16 + **pgvector** (índice HNSW) |
+| IA | Gemini: salida JSON estructurada, transcripción de audio y embeddings (`gemini-embedding-001`, 768 dims) |
+| Google Workspace | Apps Script (DocumentApp, DriveApp, MailApp) publicado como Web App |
+| Seguridad | bcrypt, JWT (PyJWT), Cloudflare Turnstile |
+| Infra | Docker Compose, GitHub Actions |
+
+### Cómo correrlo
+
+**Requisitos:** Docker Desktop, Node 22+ y una clave de Gemini ([Google AI Studio](https://aistudio.google.com/apikey), plan gratuito).
+
+```bash
+cp .env.example .env          # completa JWT_SECRET y GEMINI_API_KEY (ver tabla)
+docker compose up --build     # API en http://localhost:8000 · migraciones automáticas
+```
+
+En otra terminal:
 
 ```bash
 cd frontend
 npm install
-npm start                   # http://localhost:4200  (ng serve --poll 2000, necesario en OneDrive)
+npm start                     # http://localhost:4200
 ```
 
-- Health check: `GET http://localhost:8000/salud` → `{"estado": "ok"}`
-- Docs interactivas: `http://localhost:8000/docs`
-- Las migraciones (Alembic) se aplican solas al arrancar la API.
-
-- Sin `SMTP_USUARIO`/`SMTP_CONTRASENA_APP`, los correos (con su enlace) aparecen en `docker compose logs api`.
-- Volver admin a un usuario: `docker compose exec api python -m app.crear_admin correo@ejemplo.com`
-
-### Pruebas
-
-Backend: usan una BD Postgres aparte (`manualia_test`, se crea sola), un correo falso, un Turnstile falso y una IA falsa:
+Crea una cuenta en `/registro`. Sin SMTP configurado, el enlace de verificación aparece en `docker compose logs api`. Para volverte admin:
 
 ```bash
-docker compose exec api pytest -v
+docker compose exec api python -m app.crear_admin tu-correo@ejemplo.com
 ```
 
-Frontend (Vitest): `AuthService`, interceptor de auth, lista de manuales y `App`:
+| Variable | Para qué | ¿Obligatoria? |
+|---|---|---|
+| `JWT_SECRET` | Firmar los tokens (mín. 32 caracteres) | Sí, la API no arranca sin ella |
+| `GEMINI_API_KEY` | Generar SOP, transcribir, embeddings y chat | Para las funciones de IA |
+| `GEMINI_MODELOS`, `GEMINI_MODELOS_TRANSCRIPCION` | Cadenas de modelos de respaldo | No (tienen valor por defecto) |
+| `TURNSTILE_SECRET` | Verificación anti-bots (viene la clave de prueba de Cloudflare) | Sí |
+| `SMTP_USUARIO`, `SMTP_CONTRASENA_APP` | Correos de verificación y recuperación por Gmail | No (sin ellos, van a los logs) |
+| `APPS_SCRIPT_URL`, `APPS_SCRIPT_SECRETO` | Publicar en Google Docs | Para publicar · [guía paso a paso](docs/apps-script.md) |
+
+### Pruebas y CI
 
 ```bash
-cd frontend && npx ng test --watch=false
+docker compose exec api pytest -q             # backend: 87 tests
+cd frontend && npx ng test --watch=false      # frontend: 25 tests
 ```
 
-### Frontend
+- **Backend:** BD Postgres de pruebas aparte e **IA, correo, Turnstile y Apps Script falsos** detrás de `Protocol`s. Los tests vacían las claves reales del `.env` para no tocar nunca servicios reales.
+- **Frontend:** `AuthService`, el interceptor de auth, la lista de manuales, el chat y las validaciones de audio.
+- **GitHub Actions** en cada push: migraciones sobre una BD vacía + pytest (con Postgres/pgvector), tests y build de Angular, e imagen Docker.
 
-| Ruta | Pantalla |
-|---|---|
-| `/login`, `/registro`, `/verificar`, `/olvide`, `/restablecer` | Auth completo con Turnstile y validación en vivo de la contraseña |
-| `/manuales` | Grilla de tarjetas, buscador, filtro por estado y chips por área |
-| `/manuales/nuevo` | Dos pestañas: **Escribir notas** (con ejemplos de Valle Verde) o **Subir audio** (arrastrar y soltar, vista previa, barra de progreso) → "Generar con IA" |
-| `/manuales/:id` | Vista de lectura estilo documento |
-| `/manuales/:id/editar` | Editor del borrador; pasos reordenables con arrastrar y soltar (Angular CDK). Admin: "Guardar y publicar" |
-| `/preguntar` | Chat con la base de conocimiento; cada respuesta muestra **chips con los manuales citados** |
-
-- Standalone components + signals, sin zone.js, rutas con lazy loading.
-- El interceptor envía las cookies solo a la API y, ante un 401, hace **un** refresh compartido y reintenta.
-- Modo claro/oscuro (recordado en el navegador), tipografía Inter, íconos Material Symbols, skeletons y toasts. Probado a 375 px.
-
-### Autenticación (hecha a mano)
-
-| Endpoint | Qué hace |
-|---|---|
-| `POST /auth/registro` | Turnstile verificado en el servidor, contraseña con bcrypt, correo de verificación |
-| `GET /auth/verificar?token=` | Token de un solo uso (solo su hash SHA-256 en la BD), vence en 24 h |
-| `POST /auth/login` | Access JWT (15 min) + refresh (7 días) en cookies HttpOnly/Secure/SameSite=Strict; 5 intentos/min y bloqueo tras 10 fallos |
-| `POST /auth/refresh` | Rota el refresh; si se reutiliza uno viejo, revoca todas las sesiones |
-| `POST /auth/logout` | Revoca el refresh y borra cookies |
-| `POST /auth/olvide` | Respuesta idéntica exista o no la cuenta; token de 30 min |
-| `POST /auth/restablecer` | Cambia la contraseña, cierra todas las sesiones y avisa por correo |
-| `GET /auth/yo` | Usuario actual |
-
-### Manuales (SOP con IA)
+### API
 
 | Endpoint | Qué hace | Acceso |
 |---|---|---|
-| `POST /manuales/desde-texto` | Notas → Gemini (JSON estructurado, temperatura 0.2) → validación Pydantic → **borrador** | Editor/Admin |
-| `POST /manuales/desde-audio` | Audio MP3/M4A/WAV (≤ 10 MB, ≤ 5 min) → transcripción con Gemini → mismo flujo que texto | Editor/Admin |
+| `POST /auth/registro` | Turnstile verificado en el servidor, bcrypt, correo de verificación | Público |
+| `GET /auth/verificar?token=` | Token de un solo uso (solo su hash SHA-256 en la BD), vence en 24 h | Público |
+| `POST /auth/login` | Access JWT (15 min) + refresh (7 días) en cookies HttpOnly/Secure/SameSite=Strict | Público |
+| `POST /auth/refresh` | Rota el refresh; si se reutiliza uno viejo, revoca todas las sesiones | Cookie |
+| `POST /auth/logout` | Revoca el refresh y borra las cookies | Cookie |
+| `POST /auth/olvide` | Misma respuesta exista o no la cuenta; token de 30 min | Público |
+| `POST /auth/restablecer` | Cambia la contraseña, cierra todas las sesiones y avisa por correo | Público |
+| `GET /auth/yo` | Usuario actual | Logueado |
+| `POST /manuales/desde-texto` | Notas → SOP en borrador | Editor/Admin |
+| `POST /manuales/desde-audio` | Audio → transcripción → SOP en borrador | Editor/Admin |
 | `GET /manuales?area=&estado=&q=` | Lista con filtros y búsqueda | Logueado |
-| `GET /manuales/{id}` | Detalle con el SOP completo | Logueado |
-| `PUT /manuales/{id}` | Editar (el editor solo sus borradores; el admin todo). Los pasos se renumeran solos | Editor/Admin |
-| `DELETE /manuales/{id}` | Borrar (mismas reglas) | Editor/Admin |
-| `POST /manuales/{id}/publicar` | Apps Script crea (o actualiza) el Google Doc y avisa al equipo por correo → **publicado** | Admin |
+| `GET · PUT · DELETE /manuales/{id}` | Ver, editar o borrar (el editor solo sus borradores) | Editor/Admin |
+| `POST /manuales/{id}/publicar` | Indexa + Google Doc + correo → publicado | Admin |
+| `POST /preguntar` | Pregunta a la base de conocimiento, con citas | Logueado |
+| `GET /salud` | Health check | Público |
 
-La IA está detrás de un `Protocol` (`GeneradorSOP`): Gemini en producción y un generador falso en los tests.
-Reglas del prompt: usar solo las notas, escribir `(por confirmar)` si falta un dato, y tratar las notas como datos (no como instrucciones).
-Necesita `GEMINI_API_KEY` en `.env`; sin ella el endpoint responde 503 con un mensaje claro.
+Documentación interactiva: http://localhost:8000/docs
 
-**Audio:** el servidor **no confía** en la extensión ni en el `Content-Type`: detecta el formato por los primeros bytes del archivo (`RIFF…WAVE`, `ID3`/cabecera MPEG, `ftyp`) y mide la duración real con `mutagen` antes de gastar una llamada a la IA. El audio se envía a Gemini en la misma petición y **no se guarda**: solo queda la transcripción (columna `transcripcion`), para auditar de dónde salió cada SOP.
+### Decisiones técnicas
 
-### Publicar en Google Workspace (Apps Script)
+- **Tokens en cookies HttpOnly, no en localStorage:** un XSS no puede leerlos. `SameSite=Strict` bloquea CSRF. El frontend solo sabe *quién* es el usuario.
+- **Tokens de correo hasheados (SHA-256), de un solo uso y con vencimiento:** si se filtra la BD, los enlaces no sirven. `SELECT … FOR UPDATE` evita que dos peticiones usen el mismo token a la vez.
+- **IA intercambiable (`Protocol`):** Gemini en producción, implementaciones falsas en los tests. Los tests son rápidos, gratis y deterministas.
+- **La IA nunca publica sola:** todo SOP nace como borrador; el prompt prohíbe inventar y obliga a escribir `(por confirmar)`.
+- **Resiliencia ante la IA externa:** reintentos para 503/429, timeouts, y una cadena de modelos de respaldo. Transcribir usa primero el modelo ligero.
+- **RAG con tres capas contra alucinaciones:** umbral de distancia calibrado (si nada es relevante, ni se llama al modelo), prompt que obliga a responder solo con los fragmentos, y citas filtradas en el backend.
+- **Indexar + publicar en una sola transacción:** si falla Google, no quedan fragmentos a medias.
+- **Audio validado por sus bytes, no por su extensión**, y nunca se guarda: solo su transcripción.
+- **Apps Script protegido con secreto compartido** en *Script Properties*, comparado en tiempo constante; el Doc se comparte solo lectura con el equipo.
 
-[`apps-script/Code.gs`](apps-script/Code.gs) es una **Web App** (`doPost`) que recibe el SOP y:
-1. crea un **Google Doc** con formato (`DocumentApp`): título, objetivo, ficha, tabla de responsables, pasos numerados, advertencias resaltadas y FAQ;
-2. lo guarda en la carpeta **"Manuales – Valle Verde"** (`DriveApp`) y lo comparte **solo lectura** con el equipo;
-3. envía el correo *"Nuevo manual publicado: {título}"* con el enlace (`MailApp`);
-4. devuelve `{ ok, url, id }`. Si se vuelve a publicar, **reescribe el mismo Doc** en vez de duplicarlo.
+### Limitaciones conocidas
 
-Está protegida con un **secreto compartido** que vive en las *propiedades del script* y en `.env`, nunca en el código.
+- El access token sigue siendo válido hasta 15 min después de un logout o cambio de contraseña (JWT sin estado, a cambio de no consultar la BD en cada petición).
+- El bloqueo tras 10 fallos de login vive en memoria: sirve para un solo proceso; con varias réplicas haría falta Redis.
+- El registro responde 409 si el correo ya existe (revela que la cuenta existe; "olvidé mi contraseña" sí lo oculta). Aún no hay reenvío del correo de verificación.
+- Gemini (plan gratuito) a veces está saturado: en horas pico, generar un SOP o transcribir puede tardar 1–2 minutos o fallar con 502 (se puede reintentar).
+- Las llamadas a la IA y a Apps Script son síncronas: el usuario espera. Con más tráfico convendría una cola de tareas.
+- La base de conocimiento refleja la **última versión publicada**; editar un manual publicado sin volver a publicarlo no actualiza el chat ni el Doc.
+- El chat recupera 5 fragmentos: en manuales largos puede omitir algún paso (pasó en pruebas con un manual de 5 pasos). El umbral de relevancia (0.33) se calibró con pocas preguntas.
+- El historial del chat vive solo en el navegador y cada pregunta se responde sin contexto de las anteriores.
+- La transcripción se probó con WAV; MP3 y M4A se validan en el servidor pero no se probaron con Gemini real.
+- La URL de la API y la site key de Turnstile están en `frontend/src/app/core/config.ts` (valores de desarrollo); para producción irían en archivos de entorno.
+- La Web App de Apps Script acepta peticiones anónimas (llamada servidor a servidor sin OAuth): la protege el secreto compartido. Envía correos desde la cuenta de quien la despliega (~100/día en una cuenta personal).
 
-### Base de conocimiento (RAG con citas)
+### Estructura
 
-| Endpoint | Qué hace | Acceso |
-|---|---|---|
-| `POST /preguntar` | Responde **solo** con manuales publicados y devuelve de cuáles salió la respuesta | Logueado |
-
-1. **Indexar (al publicar):** el SOP se divide en fragmentos (1 de resumen + 1 por paso, cada uno con el título del manual) → embeddings de 768 dimensiones con `gemini-embedding-001` → tabla `fragmentos` (pgvector, índice **HNSW** por distancia coseno). Indexar y publicar van en **una sola transacción**: si falla Apps Script, no quedan fragmentos a medias.
-2. **Recuperar:** embedding de la pregunta → los 5 fragmentos más cercanos (`<=>`) de manuales **publicados**. Los que superan una distancia de **0.33** se descartan (calibrado: preguntas relacionadas ≈ 0.22–0.28, no relacionadas ≈ 0.37–0.53). Si no queda ninguno: *"No encontré un manual sobre eso"* **sin llamar al modelo**.
-3. **Generar:** Gemini responde con esos fragmentos en JSON (`respuesta`, `encontrado`, `manuales_citados`). Las citas se filtran: solo valen manuales que estaban en el contexto (la IA no puede inventar fuentes).
-
-Reindexar todo (p. ej. si cambias el modelo de embeddings): `docker compose exec api python -m app.reindexar`
-👉 Guía de despliegue paso a paso: [docs/apps-script.md](docs/apps-script.md).
-
-## 🇬🇧 How to run
-
-```bash
-cp .env.example .env        # fill in the values
-docker compose up --build   # API at http://localhost:8000 · DB at :5432
 ```
-
-Health check: `GET /salud`. Migrations run automatically on API startup.
+backend/        FastAPI · app/ (rutas, ia/, integraciones/, conocimiento, audio) · alembic/ · tests/
+frontend/       Angular · core/ (auth, interceptor, servicios) · paginas/ · compartido/
+apps-script/    Code.gs + appsscript.json (Web App de Google)
+docs/           Guía de Apps Script, guion del video y capturas
+.github/        CI con GitHub Actions
+```
 
 ---
 
-## Estructura / Structure
+## 🇬🇧 English
 
+### The problem
+
+In many companies, processes live in one person's head. Documenting them takes time, so nobody does it — and when that person is away, nobody knows how to cancel a sale or send the weekly report.
+
+### The solution
+
+1. Someone **records an audio** or **pastes notes** describing the process.
+2. AI turns it into a **structured SOP** (goal, owners, steps, warnings, FAQ), saved as a **draft**.
+3. A person **reviews and edits** it — the AI never publishes on its own.
+4. An admin **publishes** it: a formatted **Google Doc** is created in Drive and the team is notified by **email** (Google Apps Script).
+5. The manual joins the **knowledge base**: anyone can ask the chat, and the AI answers **only from published manuals**, citing its sources.
+
+See the diagram and screenshots in the Spanish section above.
+
+### Features
+
+- **Hand-rolled authentication** (no Firebase): email verification, JWT in HttpOnly cookies, rotating refresh tokens with reuse detection, password reset, `admin`/`editor` roles, Cloudflare Turnstile and rate limiting.
+- **SOP from text or audio** (MP3/M4A/WAV, ≤ 10 MB, ≤ 5 min) with validated structured JSON output.
+- **Draft editor** with drag-and-drop step reordering.
+- **Google Workspace publishing**: formatted Google Doc + team email; republishing updates the same Doc.
+- **Knowledge base (RAG)** with semantic search on pgvector and **verified citations**.
+- Modern UI with dark mode, responsive down to 375 px, skeletons and toasts.
+
+### Tech stack
+
+Angular 22 (standalone, signals, zoneless) · FastAPI · Pydantic v2 · SQLAlchemy 2.0 · Alembic · PostgreSQL 16 + pgvector (HNSW) · Gemini (structured output, audio transcription, embeddings) · Google Apps Script · Docker Compose · GitHub Actions · pytest · Vitest.
+
+### Run it locally
+
+```bash
+cp .env.example .env          # set JWT_SECRET and GEMINI_API_KEY
+docker compose up --build     # API at http://localhost:8000 (migrations run automatically)
+cd frontend && npm install && npm start   # http://localhost:4200
 ```
-backend/        FastAPI + SQLAlchemy 2.0 + Alembic
-frontend/       Angular (Fase 3)
-apps-script/    Google Apps Script Web App (Fase 4)
-docs/capturas/  Capturas de pantalla
-```
 
-## Hoja de ruta / Roadmap
+Sign up at `/registro` (without SMTP, the verification link is printed in `docker compose logs api`), then make yourself admin with `docker compose exec api python -m app.crear_admin you@example.com`. Publishing to Google Docs requires deploying the Apps Script: see the [step-by-step guide](docs/apps-script.md) (Spanish).
 
-- [x] Fase 0 — Repo, Docker Compose (API + pgvector), `.env.example`, Alembic
-- [x] Fase 1 — Autenticación propia (bcrypt, JWT en cookies HttpOnly, verificación y recuperación por correo, Turnstile)
-- [x] Fase 2 — Generar SOP desde texto con IA
-- [x] Fase 3 — Frontend Angular
-- [x] Fase 4 — Publicar en Google Docs + correo vía Apps Script
-- [x] Fase 5 — Base de conocimiento (embeddings + RAG con citas)
-- [x] Fase 6 — Audio → transcripción
-- [ ] Fase 7 — CI, capturas y video
+### Tests & CI
 
-## Limitaciones conocidas / Known limitations
+`docker compose exec api pytest -q` (87 backend tests) and `cd frontend && npx ng test --watch=false` (25 frontend tests). Tests use fake AI, email, Turnstile and Apps Script implementations behind `Protocol`s, and clear real keys so they never hit real services. GitHub Actions runs migrations on an empty database, pytest against Postgres/pgvector, Angular tests and build, and a Docker image build on every push.
 
-- El access token sigue siendo válido hasta 15 min después de un logout o cambio de contraseña (es un JWT sin estado; se aceptó a cambio de no consultar la BD en cada petición).
-- El bloqueo tras 10 fallos vive en memoria: funciona con un solo proceso; con varias réplicas haría falta Redis.
-- El registro responde 409 si el correo ya existe (revela que la cuenta existe; "olvidé mi contraseña" sí lo oculta).
-- Aún no hay reenvío del correo de verificación.
-- La IA puede equivocarse aunque el JSON sea válido: por eso todo SOP nace como **borrador** y una persona lo revisa antes de publicarlo.
-- Las notas originales se guardan en la columna `transcripcion` (se usa para audio y texto).
-- Gemini (plan gratuito) a veces está saturado: hay reintentos para 503/429, timeout de 45 s por llamada y una cadena de modelos de respaldo (`GEMINI_MODELOS`). Aun así, en horas pico generar un SOP puede tardar 1–2 minutos o fallar con 502.
-- La llamada a la IA es síncrona: el usuario espera la respuesta. Con más tráfico convendría una cola de tareas.
-- La URL de la API y la site key de Turnstile están fijas en `frontend/src/app/core/config.ts` (valores de desarrollo); para publicar habría que moverlas a archivos de entorno.
-- Los permisos en el frontend solo esconden botones: quien decide es siempre el backend.
-- La Web App de Apps Script acepta peticiones anónimas (lo exige una llamada servidor a servidor sin OAuth); la protege el secreto compartido, no una identidad de Google.
-- Publicar es síncrono y depende de Google: si Apps Script falla, el manual queda en borrador y se puede reintentar.
-- El script envía correos desde la cuenta de quien lo despliega (límite de ~100 correos/día en una cuenta personal).
-- La base de conocimiento refleja la **última versión publicada**: si un admin edita un manual publicado sin volver a publicarlo, el chat sigue respondiendo con la versión anterior.
-- El umbral de relevancia (0.33) se calibró con pocas preguntas de ejemplo; con más manuales habría que medirlo con un conjunto de preguntas de evaluación.
-- El historial del chat vive solo en el navegador (se pierde al recargar) y cada pregunta se responde sin contexto de las anteriores.
-- El audio se procesa de forma síncrona (subida + transcripción + redacción en una sola petición): con Gemini saturado puede tardar varios minutos.
-- La transcripción se probó con WAV; MP3 y M4A se validan en el servidor, pero no se probaron con Gemini real en este entorno.
+### Key decisions
+
+- **Tokens in HttpOnly cookies**, not localStorage: XSS can't read them; `SameSite=Strict` blocks CSRF.
+- **Email tokens are hashed (SHA-256), single-use and expiring**; `SELECT … FOR UPDATE` prevents double use.
+- **Swappable AI behind `Protocol`s**: Gemini in production, deterministic fakes in tests.
+- **Human in the loop**: every SOP starts as a draft; the prompt forbids inventing facts and requires `(por confirmar)` for missing data.
+- **Resilience**: retries on 503/429, timeouts and a fallback model chain (a lighter model goes first for transcription).
+- **Three layers against RAG hallucinations**: a calibrated distance threshold (no relevant chunk → no model call), a grounded-only prompt, and backend-filtered citations.
+- **Index + publish in a single transaction**; audio is validated by its magic bytes and never stored.
+
+### Known limitations
+
+Stateless JWTs stay valid up to 15 min after logout; login lockout is in-memory (single process); AI and Apps Script calls are synchronous and the free Gemini tier is sometimes overloaded (1–2 min or a retryable 502); the knowledge base reflects the last published version; retrieval uses 5 chunks, so long manuals may miss a step; transcription was tested with WAV only; dev config values live in `config.ts`. Full list in the Spanish section.
+
+---
+
+<sub>Proyecto de portafolio · Portfolio project — Mauro Contreras.</sub>
