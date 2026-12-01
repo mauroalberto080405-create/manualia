@@ -11,6 +11,10 @@
 >
 > 🇬🇧 **AI-powered Standard Operating Procedure (SOP) generator with a searchable knowledge base.** Record or type how a process works; AI turns it into a clear manual, a human reviews it, it gets published to Google Docs, and the team can ask the chat "how do I cancel a sale?".
 
+### 🌐 Demo en vivo: **[manualia.onrender.com](https://manualia.onrender.com)**
+
+<sub>🇪🇸 Plan gratuito: si nadie la usó en los últimos 15 min, la primera carga tarda ~1 min en despertar. · 🇬🇧 Free tier: the first load after 15 min idle takes ~1 min to wake up.</sub>
+
 ![Chat de la base de conocimiento respondiendo con su fuente](docs/capturas/06-preguntar.png)
 
 **[🇪🇸 Español](#-español) · [🇬🇧 English](#-english)**
