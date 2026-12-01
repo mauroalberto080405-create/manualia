@@ -180,7 +180,6 @@ Documentación interactiva: http://localhost:8000/docs
 - El chat recupera 5 fragmentos: en manuales largos puede omitir algún paso (pasó en pruebas con un manual de 5 pasos). El umbral de relevancia (0.33) se calibró con pocas preguntas.
 - El historial del chat vive solo en el navegador y cada pregunta se responde sin contexto de las anteriores.
 - La transcripción se probó con WAV; MP3 y M4A se validan en el servidor pero no se probaron con Gemini real.
-- El despliegue usa por defecto las claves de **prueba** de Turnstile (siempre aprueban) hasta configurar las reales ([paso 5](docs/despliegue.md#paso-5-opcional--turnstile-real)).
 - En el plan gratis, Render duerme el servicio tras 15 min sin uso: la primera visita tarda ~30–60 s.
 - La Web App de Apps Script acepta peticiones anónimas (llamada servidor a servidor sin OAuth): la protege el secreto compartido. Envía correos desde la cuenta de quien la despliega (~100/día en una cuenta personal).
 

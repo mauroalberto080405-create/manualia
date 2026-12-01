@@ -76,15 +76,19 @@ La app usa esa URL sola para los enlaces de los correos (variable `RENDER_EXTERN
 
    Debe responder `tu-correo@gmail.com ahora es admin`. Cierra sesión y vuelve a entrar para que se aplique el rol.
 
-## Paso 5 (opcional) · Turnstile real
+## Paso 5 · Turnstile real
 
-Por ahora se usan las **claves de prueba** de Cloudflare, que siempre aprueban: el anti-bots no filtra nada, aunque los límites de intentos y el bloqueo tras 10 fallos sí funcionan. Para activarlo de verdad:
+En desarrollo se usa la **clave de prueba** de Cloudflare, que siempre aprueba y muestra el aviso "Solo para pruebas". En producción se usa un widget real:
 
-1. En [dash.cloudflare.com](https://dash.cloudflare.com) → **Turnstile → Add widget**. Como dominio pon el de Render (`manualia-xxxx.onrender.com`).
-2. En Render → tu servicio → **Environment**:
-   - cambia `TURNSTILE_SECRET` por la *Secret key*;
-   - agrega `TURNSTILE_SITE_KEY` con la *Site key*. El Dockerfile la pone en el build de Angular.
-3. **Manual Deploy → Deploy latest commit**.
+1. En [dash.cloudflare.com](https://dash.cloudflare.com) → **Application security → Turnstile → Add widget**:
+   - **Widget name:** `ManualIA`
+   - **Hostname:** el de Render (`manualia.onrender.com`)
+   - **Widget mode:** Managed
+   - **Pre-clearance:** No
+2. La **Site Key** (pública) va en `frontend/src/app/core/config.ts`, en el valor de producción de `TURNSTILE_SITE_KEY`.
+3. La **Secret Key** va solo en Render → **Environment** → `TURNSTILE_SECRET` → **Save, rebuild, and deploy**.
+
+Si cambias de dominio, agrega el nuevo hostname al widget en Cloudflare.
 
 ---
 

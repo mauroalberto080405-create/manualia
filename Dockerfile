@@ -7,12 +7,8 @@ WORKDIR /frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
-# Opcional: site key real de Cloudflare Turnstile (pública). Sin ella queda la de prueba.
-ARG TURNSTILE_SITE_KEY=""
-RUN if [ -n "$TURNSTILE_SITE_KEY" ]; then \
-      sed -i "s/1x00000000000000000000AA/${TURNSTILE_SITE_KEY}/" src/app/core/config.ts; \
-    fi \
- && npx ng build
+# La site key de Turnstile de producción ya está en src/app/core/config.ts (es pública).
+RUN npx ng build
 
 # --- 2) API + archivos estáticos ---
 FROM python:3.13-slim

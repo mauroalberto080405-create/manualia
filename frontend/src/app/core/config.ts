@@ -9,8 +9,9 @@ import { isDevMode } from '@angular/core';
 export const API_URL = isDevMode() ? 'http://localhost:8000' : '/api';
 
 /**
- * Site key PÚBLICA de Turnstile (va en el navegador, no es secreta).
- * Esta es la clave de PRUEBA oficial de Cloudflare: siempre aprueba.
- * En producción el Dockerfile la reemplaza si se define TURNSTILE_SITE_KEY.
+ * Site key PÚBLICA de Cloudflare Turnstile (va en el navegador, no es secreta).
+ * - Desarrollo: la clave de PRUEBA oficial de Cloudflare (siempre aprueba, funciona en localhost).
+ * - Producción: la del widget "ManualIA", válida solo para manualia.onrender.com.
+ *   Su pareja secreta (TURNSTILE_SECRET) vive en el panel de Render, nunca en el repo.
  */
-export const TURNSTILE_SITE_KEY = '1x00000000000000000000AA';
+export const TURNSTILE_SITE_KEY = isDevMode() ? '1x00000000000000000000AA' : '0x4AAAAAAGbfeRs5iU488CbC';
