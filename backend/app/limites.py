@@ -2,10 +2,25 @@
 import threading
 import time
 
+from fastapi import Request
 from slowapi import Limiter
-from slowapi.util import get_remote_address
 
-limiter = Limiter(key_func=get_remote_address)
+from app.config import obtener_config
+
+
+def ip_cliente(request: Request) -> str:
+    """IP del cliente. Detrás de un proxy se toma la ÚLTIMA IP de X-Forwarded-For: es la que
+    agregó el proxy. Las primeras las escribe el cliente y se pueden falsificar para saltarse
+    los límites (por eso no se usa --proxy-headers de uvicorn, que con "*" toma la primera)."""
+    if obtener_config().ip_desde_proxy:
+        reenviada = request.headers.get("x-forwarded-for", "")
+        ultima = reenviada.split(",")[-1].strip()
+        if ultima:
+            return ultima
+    return request.client.host if request.client else "desconocida"
+
+
+limiter = Limiter(key_func=ip_cliente)
 
 
 class BloqueoPorFallos:

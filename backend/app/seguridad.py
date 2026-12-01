@@ -14,7 +14,6 @@ from app.config import obtener_config
 
 COOKIE_ACCESS = "access_token"
 COOKIE_REFRESH = "refresh_token"
-RUTA_COOKIE_REFRESH = "/auth"  # el refresh solo viaja a los endpoints de auth
 ALGORITMO_JWT = "HS256"
 URL_TURNSTILE = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
 
@@ -79,12 +78,17 @@ def decodificar_access_token(token: str) -> dict:
 
 # --- Cookies HttpOnly ---
 
+def ruta_cookie_refresh() -> str:
+    """El refresh solo viaja a los endpoints de auth ("/api/auth" en producción)."""
+    return f"{obtener_config().api_prefijo}/auth"
+
+
 def poner_cookies(response: Response, access: str, refresh: str) -> None:
     cfg = obtener_config()
     comunes = {"httponly": True, "secure": cfg.cookie_secure, "samesite": "strict"}
     response.set_cookie(COOKIE_ACCESS, access, max_age=cfg.access_minutos * 60, path="/", **comunes)
     response.set_cookie(
-        COOKIE_REFRESH, refresh, max_age=cfg.refresh_dias * 86400, path=RUTA_COOKIE_REFRESH, **comunes
+        COOKIE_REFRESH, refresh, max_age=cfg.refresh_dias * 86400, path=ruta_cookie_refresh(), **comunes
     )
 
 
@@ -92,7 +96,7 @@ def borrar_cookies(response: Response) -> None:
     cfg = obtener_config()
     comunes = {"httponly": True, "secure": cfg.cookie_secure, "samesite": "strict"}
     response.delete_cookie(COOKIE_ACCESS, path="/", **comunes)
-    response.delete_cookie(COOKIE_REFRESH, path=RUTA_COOKIE_REFRESH, **comunes)
+    response.delete_cookie(COOKIE_REFRESH, path=ruta_cookie_refresh(), **comunes)
 
 
 # --- Cloudflare Turnstile (verificado SIEMPRE en el servidor) ---

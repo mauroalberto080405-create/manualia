@@ -7,6 +7,9 @@
  *   3. Lo comparte (solo lectura) con el equipo y le envía un correo con el enlace.
  *   4. Devuelve { ok: true, url, id }.
  *
+ * Con { accion: "correo", para, asunto, html } solo envía ese correo (verificación de cuenta y
+ * recuperación de contraseña cuando el backend corre donde el SMTP está bloqueado, como Render).
+ *
  * Configuración en "Configuración del proyecto" → "Propiedades del script" (NUNCA en el código):
  *   SECRETO        (obligatorio) el mismo valor que APPS_SCRIPT_SECRETO en el .env del backend
  *   DESTINATARIOS  (obligatorio) correos del equipo separados por coma
@@ -37,6 +40,10 @@ function doPost(e) {
 
     if (!secretoValido(datos.secreto, props.getProperty('SECRETO'))) {
       return responder({ ok: false, error: 'No autorizado' });
+    }
+    if (datos.accion === 'correo') {
+      enviarCorreoDeCuenta(datos);
+      return responder({ ok: true });
     }
     validarSop(datos.sop);
 
@@ -267,6 +274,15 @@ function enviarCorreo(destinatarios, sop, url, esActualizacion) {
     '<p style="font-size:12px;color:#64748B">ManualIA · Inmobiliaria Valle Verde (demo)</p></div>';
 
   MailApp.sendEmail({ to: destinatarios.join(','), subject: asunto, htmlBody: html, name: 'ManualIA' });
+}
+
+/** Correo de la cuenta (verificación / recuperación). El HTML lo arma y escapa el backend. */
+function enviarCorreoDeCuenta(datos) {
+  const para = String(datos.para || '').trim();
+  if (!/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(para)) throw new Error('Correo de destino inválido');
+  if (typeof datos.asunto !== 'string' || !datos.asunto.trim()) throw new Error('Falta el asunto');
+  if (typeof datos.html !== 'string' || !datos.html) throw new Error('Falta el contenido');
+  MailApp.sendEmail({ to: para, subject: datos.asunto.slice(0, 200), htmlBody: datos.html, name: 'ManualIA' });
 }
 
 function escaparHtml(texto) {

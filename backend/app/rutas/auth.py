@@ -17,7 +17,7 @@ from app.correo import (
 from app.db import obtener_sesion
 from app.dependencias import obtener_usuario_actual
 from app.esquemas import LoginIn, Mensaje, OlvideIn, RegistroIn, RestablecerIn, UsuarioOut
-from app.limites import bloqueo, limiter
+from app.limites import bloqueo, ip_cliente, limiter
 from app.modelos import Token, Usuario
 from app.seguridad import (
     COOKIE_REFRESH,
@@ -46,7 +46,7 @@ MENSAJE_OLVIDE = "Si el correo existe, te enviamos un enlace para restablecer tu
 # --- Ayudantes ---
 
 def _ip(request: Request) -> str:
-    return request.client.host if request.client else "desconocida"
+    return ip_cliente(request)
 
 
 def _exigir_turnstile(verificar: VerificadorTurnstile, token: str, request: Request) -> None:

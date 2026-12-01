@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,7 +11,27 @@ class Configuracion(BaseSettings):
 
     entorno: str = "desarrollo"
     database_url: str = "postgresql+psycopg://manualia:manualia@localhost:5432/manualia"
-    frontend_origin: str = "http://localhost:4200"
+    # Origen público del frontend (enlaces de los correos y CORS). En Render, si no se define,
+    # se usa RENDER_EXTERNAL_URL, que Render pone solo con la URL pública del servicio.
+    frontend_origin: str = Field(
+        default="http://localhost:4200",
+        validation_alias=AliasChoices("FRONTEND_ORIGIN", "RENDER_EXTERNAL_URL"),
+    )
+
+    # --- Despliegue (un solo servicio: Angular en "/" y la API en "/api") ---
+    api_prefijo: str = ""  # "/api" en producción; vacío en desarrollo y en los tests
+    carpeta_frontend: str = "static"  # build de Angular que sirve app.produccion
+    # Detrás del proxy de Render la IP real del cliente viene en X-Forwarded-For.
+    ip_desde_proxy: bool = False
+
+    @field_validator("database_url")
+    @classmethod
+    def _usar_psycopg(cls, valor: str) -> str:
+        """Neon/Render entregan postgresql://…; SQLAlchemy necesita el driver explícito."""
+        for prefijo in ("postgresql://", "postgres://"):
+            if valor.startswith(prefijo):
+                return "postgresql+psycopg://" + valor[len(prefijo):]
+        return valor
 
     # --- Auth ---
     # min_length: si falta o es corto, la app NO arranca (mejor fallar que firmar con "").
@@ -49,6 +69,9 @@ class Configuracion(BaseSettings):
     apps_script_secreto: str = ""
 
     # --- Correo (si está vacío, los correos se imprimen en consola) ---
+    # Render (plan gratis) bloquea los puertos SMTP: en ese caso los correos salen por la Web App
+    # de Apps Script (MailApp), que ya está desplegada para publicar.
+    correo_via_apps_script: bool = False
     smtp_usuario: str = ""
     smtp_contrasena_app: str = ""
 

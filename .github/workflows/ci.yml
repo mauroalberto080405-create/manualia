@@ -72,9 +72,11 @@ jobs:
         run: npx ng build
 
   docker:
-    name: Imagen Docker del backend
+    name: Imágenes Docker (desarrollo y producción)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Construir la imagen
+      - name: Imagen de desarrollo (backend)
         run: docker build -t manualia-api:ci ./backend
+      - name: Imagen de producción (Angular + API, la que usa Render)
+        run: docker build -t manualia:ci .

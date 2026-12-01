@@ -110,10 +110,20 @@ docker compose exec api python -m app.crear_admin tu-correo@ejemplo.com
 | `SMTP_USUARIO`, `SMTP_CONTRASENA_APP` | Correos de verificación y recuperación por Gmail | No (sin ellos, van a los logs) |
 | `APPS_SCRIPT_URL`, `APPS_SCRIPT_SECRETO` | Publicar en Google Docs | Para publicar · [guía paso a paso](docs/apps-script.md) |
 
+### Despliegue
+
+Gratis con **Neon** (Postgres + pgvector) y **Render**, como un solo servicio: el [`Dockerfile`](Dockerfile) de la raíz compila Angular y lo sirve junto a la API.
+
+- Angular queda en `/` y la API en `/api`: al ser el mismo dominio, las cookies `SameSite=Strict` funcionan sin CORS.
+- [`render.yaml`](render.yaml) crea el servicio con un clic.
+- Como Render gratis bloquea SMTP, los correos de cuenta salen por la Web App de Apps Script.
+
+Guía paso a paso: [docs/despliegue.md](docs/despliegue.md).
+
 ### Pruebas y CI
 
 ```bash
-docker compose exec api pytest -q             # backend: 87 tests
+docker compose exec api pytest -q             # backend: 104 tests
 cd frontend && npx ng test --watch=false      # frontend: 25 tests
 ```
 
@@ -166,7 +176,8 @@ Documentación interactiva: http://localhost:8000/docs
 - El chat recupera 5 fragmentos: en manuales largos puede omitir algún paso (pasó en pruebas con un manual de 5 pasos). El umbral de relevancia (0.33) se calibró con pocas preguntas.
 - El historial del chat vive solo en el navegador y cada pregunta se responde sin contexto de las anteriores.
 - La transcripción se probó con WAV; MP3 y M4A se validan en el servidor pero no se probaron con Gemini real.
-- La URL de la API y la site key de Turnstile están en `frontend/src/app/core/config.ts` (valores de desarrollo); para producción irían en archivos de entorno.
+- El despliegue usa por defecto las claves de **prueba** de Turnstile (siempre aprueban) hasta configurar las reales ([paso 5](docs/despliegue.md#paso-5-opcional--turnstile-real)).
+- En el plan gratis, Render duerme el servicio tras 15 min sin uso: la primera visita tarda ~30–60 s.
 - La Web App de Apps Script acepta peticiones anónimas (llamada servidor a servidor sin OAuth): la protege el secreto compartido. Envía correos desde la cuenta de quien la despliega (~100/día en una cuenta personal).
 
 ### Estructura
@@ -175,7 +186,7 @@ Documentación interactiva: http://localhost:8000/docs
 backend/        FastAPI · app/ (rutas, ia/, integraciones/, conocimiento, audio) · alembic/ · tests/
 frontend/       Angular · core/ (auth, interceptor, servicios) · paginas/ · compartido/
 apps-script/    Code.gs + appsscript.json (Web App de Google)
-docs/           Guía de Apps Script, guion del video y capturas
+docs/           Guía de Apps Script, guía de despliegue y capturas
 .github/        CI con GitHub Actions
 ```
 
@@ -220,9 +231,13 @@ cd frontend && npm install && npm start   # http://localhost:4200
 
 Sign up at `/registro` (without SMTP, the verification link is printed in `docker compose logs api`), then make yourself admin with `docker compose exec api python -m app.crear_admin you@example.com`. Publishing to Google Docs requires deploying the Apps Script: see the [step-by-step guide](docs/apps-script.md) (Spanish).
 
+### Deployment
+
+Free on **Neon** (Postgres + pgvector) and **Render** as a single service. The root [`Dockerfile`](Dockerfile) builds Angular and serves it next to the API: the SPA lives at `/` and the API at `/api`. Being same-origin, the `SameSite=Strict` cookies work without CORS. [`render.yaml`](render.yaml) is a one-click blueprint. Since Render's free plan blocks SMTP, account emails are sent through the Apps Script Web App. Step-by-step guide (Spanish): [docs/despliegue.md](docs/despliegue.md).
+
 ### Tests & CI
 
-`docker compose exec api pytest -q` (87 backend tests) and `cd frontend && npx ng test --watch=false` (25 frontend tests). Tests use fake AI, email, Turnstile and Apps Script implementations behind `Protocol`s, and clear real keys so they never hit real services. GitHub Actions runs migrations on an empty database, pytest against Postgres/pgvector, Angular tests and build, and a Docker image build on every push.
+`docker compose exec api pytest -q` (104 backend tests) and `cd frontend && npx ng test --watch=false` (25 frontend tests). Tests use fake AI, email, Turnstile and Apps Script implementations behind `Protocol`s, and clear real keys so they never hit real services. GitHub Actions runs migrations on an empty database, pytest against Postgres/pgvector, Angular tests and build, and a Docker image build on every push.
 
 ### Key decisions
 
@@ -236,7 +251,7 @@ Sign up at `/registro` (without SMTP, the verification link is printed in `docke
 
 ### Known limitations
 
-Stateless JWTs stay valid up to 15 min after logout; login lockout is in-memory (single process); AI and Apps Script calls are synchronous and the free Gemini tier is sometimes overloaded (1–2 min or a retryable 502); the knowledge base reflects the last published version; retrieval uses 5 chunks, so long manuals may miss a step; transcription was tested with WAV only; dev config values live in `config.ts`. Full list in the Spanish section.
+Stateless JWTs stay valid up to 15 min after logout; login lockout is in-memory (single process); AI and Apps Script calls are synchronous and the free Gemini tier is sometimes overloaded (1–2 min or a retryable 502); the knowledge base reflects the last published version; retrieval uses 5 chunks, so long manuals may miss a step; transcription was tested with WAV only; the free Render plan sleeps after 15 min idle (first visit takes ~30–60 s). Full list in the Spanish section.
 
 ---
 

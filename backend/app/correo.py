@@ -5,6 +5,8 @@ import smtplib
 from email.message import EmailMessage
 from typing import Protocol
 
+import httpx
+
 from app.config import obtener_config
 
 log = logging.getLogger("manualia.correo")
@@ -33,6 +35,30 @@ class EnviadorSMTP:
             smtp.send_message(mensaje)
 
 
+class EnviadorAppsScript:
+    """Envía el correo con MailApp a través de la Web App de Apps Script (acción "correo").
+
+    Se usa donde el SMTP está bloqueado (Render gratis). Corre en segundo plano
+    (BackgroundTasks): si falla, se registra en los logs y el usuario puede reintentar.
+    """
+
+    def __init__(self, url: str, secreto: str, cliente: httpx.Client | None = None) -> None:
+        self._url = url
+        self._secreto = secreto
+        self._cliente = cliente or httpx.Client(timeout=30, follow_redirects=True)
+
+    def enviar(self, para: str, asunto: str, cuerpo_html: str) -> None:
+        cuerpo = {"secreto": self._secreto, "accion": "correo", "para": para, "asunto": asunto, "html": cuerpo_html}
+        try:
+            respuesta = self._cliente.post(self._url, json=cuerpo)
+            datos = respuesta.json()
+        except (httpx.HTTPError, ValueError):
+            log.exception("No se pudo enviar el correo a través de Apps Script")
+            return
+        if not datos.get("ok"):
+            log.error("Apps Script no envió el correo: %s", datos.get("error"))
+
+
 class EnviadorConsola:
     """Solo para desarrollo: muestra el correo (y su enlace) en los logs de la API."""
 
@@ -44,6 +70,8 @@ def obtener_enviador() -> EnviadorCorreo:
     cfg = obtener_config()
     if cfg.smtp_usuario and cfg.smtp_contrasena_app:
         return EnviadorSMTP(cfg.smtp_usuario, cfg.smtp_contrasena_app)
+    if cfg.correo_via_apps_script and cfg.apps_script_url and cfg.apps_script_secreto:
+        return EnviadorAppsScript(cfg.apps_script_url, cfg.apps_script_secreto)
     return EnviadorConsola()
 
 

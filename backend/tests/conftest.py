@@ -8,6 +8,11 @@ os.environ["COOKIE_SECURE"] = "true"
 # sin esto, un test podría crear Docs en Drive, enviar correos o gastar cuota de Gemini.
 for variable in ("APPS_SCRIPT_URL", "APPS_SCRIPT_SECRETO", "GEMINI_API_KEY", "SMTP_USUARIO", "SMTP_CONTRASENA_APP"):
     os.environ[variable] = ""
+# Valores de desarrollo: la API en la raíz, sin proxy y correos falsos.
+os.environ["API_PREFIJO"] = ""
+os.environ["IP_DESDE_PROXY"] = "false"
+os.environ["CORREO_VIA_APPS_SCRIPT"] = "false"
+os.environ.pop("RENDER_EXTERNAL_URL", None)
 # Los embeddings falsos (bolsa de palabras) dan distancias más altas que el modelo real.
 os.environ["RAG_DISTANCIA_MAXIMA"] = "0.9"
 

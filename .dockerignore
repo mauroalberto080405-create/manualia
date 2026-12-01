@@ -1,0 +1,12 @@
+.git
+.github
+.env
+.claude
+docs
+**/node_modules
+**/.angular
+**/dist
+**/__pycache__
+**/.pytest_cache
+backend/.venv
+traspaso_*.md

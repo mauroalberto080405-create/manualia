@@ -1,0 +1,25 @@
+# Blueprint de Render: crea el servicio web desde este repo (Dashboard → New → Blueprint).
+# Los valores con sync: false los pide Render al crear el servicio; nunca van en el repo.
+services:
+  - type: web
+    name: manualia
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/salud
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL # cadena de conexión de Neon (Postgres con pgvector)
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: APPS_SCRIPT_URL
+        sync: false
+      - key: APPS_SCRIPT_SECRETO
+        sync: false
+      - key: CORREO_VIA_APPS_SCRIPT # Render gratis bloquea SMTP: los correos salen por Apps Script
+        value: "true"
+      - key: TURNSTILE_SECRET # clave de prueba de Cloudflare; cámbiala por la tuya (ver docs/despliegue.md)
+        value: 1x0000000000000000000000000000000AA
