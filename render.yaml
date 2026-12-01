@@ -21,5 +21,5 @@ services:
         sync: false
       - key: CORREO_VIA_APPS_SCRIPT # Render gratis bloquea SMTP: los correos salen por Apps Script
         value: "true"
-      - key: TURNSTILE_SECRET # clave de prueba de Cloudflare; cámbiala por la tuya (ver docs/despliegue.md)
-        value: 1x0000000000000000000000000000000AA
+      - key: TURNSTILE_SECRET # secret key de Cloudflare Turnstile (ver docs/despliegue.md, paso 5)
+        sync: false
