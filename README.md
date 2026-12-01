@@ -15,8 +15,6 @@
 
 📖 **[Manual de uso](docs/manual-de-uso.md)** (cómo usar la página paso a paso · user guide, Spanish)
 
-<sub>🇪🇸 Plan gratuito: si nadie la usó en los últimos 15 min, la primera carga tarda ~1 min en despertar. · 🇬🇧 Free tier: the first load after 15 min idle takes ~1 min to wake up.</sub>
-
 ![Chat de la base de conocimiento respondiendo con su fuente](docs/capturas/06-preguntar.png)
 
 **[🇪🇸 Español](#-español) · [🇬🇧 English](#-english)**
@@ -182,7 +180,7 @@ Documentación interactiva: http://localhost:8000/docs
 - El chat recupera 5 fragmentos: en manuales largos puede omitir algún paso (pasó en pruebas con un manual de 5 pasos). El umbral de relevancia (0.33) se calibró con pocas preguntas.
 - El historial del chat vive solo en el navegador y cada pregunta se responde sin contexto de las anteriores.
 - La transcripción se probó con WAV; MP3 y M4A se validan en el servidor pero no se probaron con Gemini real.
-- En el plan gratis, Render duerme el servicio tras 15 min sin uso: la primera visita tarda ~30–60 s.
+- En el plan gratis, Render duerme el servicio tras 15 min sin uso; un monitor externo (cron-job.org) lo consulta cada 10 min para mantenerlo despierto y avisar si se cae.
 - La Web App de Apps Script acepta peticiones anónimas (llamada servidor a servidor sin OAuth): la protege el secreto compartido. Envía correos desde la cuenta de quien la despliega (~100/día en una cuenta personal).
 
 ### Estructura
@@ -256,7 +254,7 @@ Free on **Neon** (Postgres + pgvector) and **Render** as a single service. The r
 
 ### Known limitations
 
-Stateless JWTs stay valid up to 15 min after logout; login lockout is in-memory (single process); AI and Apps Script calls are synchronous and the free Gemini tier is sometimes overloaded (1–2 min or a retryable 502); the knowledge base reflects the last published version; retrieval uses 5 chunks, so long manuals may miss a step; transcription was tested with WAV only; the free Render plan sleeps after 15 min idle (first visit takes ~30–60 s). Full list in the Spanish section.
+Stateless JWTs stay valid up to 15 min after logout; login lockout is in-memory (single process); AI and Apps Script calls are synchronous and the free Gemini tier is sometimes overloaded (1–2 min or a retryable 502); the knowledge base reflects the last published version; retrieval uses 5 chunks, so long manuals may miss a step; transcription was tested with WAV only; the free Render plan sleeps after 15 min idle, so an external monitor (cron-job.org) pings it every 10 min. Full list in the Spanish section.
 
 ---
 

@@ -2,7 +2,7 @@
 
 Guía para usar **https://manualia.onrender.com** de principio a fin.
 
-> **Primera visita del día:** si nadie usó la página en 15 minutos, tarda ~1 minuto en "despertar" (plan gratuito). Es normal: espera y recarga.
+> La página se mantiene despierta con un monitor que la visita cada 10 minutos. Si alguna vez ves la pantalla negra de Render ("Service waking up…"), espera ~1 minuto: está arrancando.
 
 ## Índice
 
@@ -257,7 +257,7 @@ Cada `git push` a `main` hace que Render vuelva a desplegar solo (1–6 minutos)
 
 | Límite | Detalle |
 |---|---|
-| Se duerme | Tras 15 min sin uso; la primera visita tarda ~1 min |
+| Se duerme | Tras 15 min sin uso. Lo evita cron-job.org (visita `/api/salud` cada 10 min y avisa por correo si falla 3 veces) |
 | IA (Gemini gratis) | En horas pico puede tardar 1–2 min o fallar: vuelve a intentarlo |
 | Correos | ~100 destinatarios al día (cuenta personal de Google) |
 | Base de datos | 0.5 GB en Neon: suficiente para miles de manuales |

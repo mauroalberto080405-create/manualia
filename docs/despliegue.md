@@ -94,7 +94,12 @@ Si cambias de dominio, agrega el nuevo hostname al widget en Cloudflare.
 
 ## Qué esperar del plan gratis
 
-- **Se duerme tras 15 minutos sin visitas:** la primera visita tarda ~30–60 s en despertar. Después va normal.
+- **Se duerme tras 15 minutos sin visitas:** la primera visita tardaría ~30–60 s en despertar. Para evitarlo:
+  1. Crea una cuenta en [cron-job.org](https://cron-job.org) → **Crear cronjob**.
+  2. **URL:** `https://manualia.onrender.com/api/salud`; **Cada 10 minutos**.
+  3. En *Notificaciones*, activa "cuando falle" con **3** fallos.
+
+  `/api/salud` no consulta la base de datos, así que Neon sigue durmiendo cuando nadie usa la app. Las 750 h/mes gratis de Render alcanzan para tenerlo encendido todo el mes.
 - **Gemini gratis a veces se satura:** generar o transcribir puede tardar 1–2 minutos o fallar con 502. Se puede reintentar.
 - **Neon suspende la base de datos** si no se usa. Despierta sola en ~1 s con la primera consulta.
 - **Correos:** Apps Script permite ~100 destinatarios al día en una cuenta personal.
