@@ -127,7 +127,7 @@ Guía paso a paso: [docs/despliegue.md](docs/despliegue.md).
 ### Pruebas y CI
 
 ```bash
-docker compose exec api pytest -q             # backend: 104 tests
+docker compose exec api pytest -q             # backend: 105 tests
 cd frontend && npx ng test --watch=false      # frontend: 25 tests
 ```
 
@@ -241,7 +241,7 @@ Free on **Neon** (Postgres + pgvector) and **Render** as a single service. The r
 
 ### Tests & CI
 
-`docker compose exec api pytest -q` (104 backend tests) and `cd frontend && npx ng test --watch=false` (25 frontend tests). Tests use fake AI, email, Turnstile and Apps Script implementations behind `Protocol`s, and clear real keys so they never hit real services. GitHub Actions runs migrations on an empty database, pytest against Postgres/pgvector, Angular tests and build, and a Docker image build on every push.
+`docker compose exec api pytest -q` (105 backend tests) and `cd frontend && npx ng test --watch=false` (25 frontend tests). Tests use fake AI, email, Turnstile and Apps Script implementations behind `Protocol`s, and clear real keys so they never hit real services. GitHub Actions runs migrations on an empty database, pytest against Postgres/pgvector, Angular tests and build, and a Docker image build on every push.
 
 ### Key decisions
 

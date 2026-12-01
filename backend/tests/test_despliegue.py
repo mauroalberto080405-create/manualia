@@ -38,6 +38,11 @@ def test_url_de_neon_usa_el_driver_psycopg(url):
     assert cfg.database_url == "postgresql+psycopg://u:p@host/db?sslmode=require"
 
 
+def test_url_con_espacios_se_limpia():
+    cfg = Configuracion(jwt_secret=SECRETO, database_url="  postgresql://u:p@host/db \n")
+    assert cfg.database_url == "postgresql+psycopg://u:p@host/db"
+
+
 def test_url_con_driver_no_se_toca():
     url = "postgresql+psycopg://u:p@db:5432/manualia"
     assert Configuracion(jwt_secret=SECRETO, database_url=url).database_url == url

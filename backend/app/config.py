@@ -28,6 +28,7 @@ class Configuracion(BaseSettings):
     @classmethod
     def _usar_psycopg(cls, valor: str) -> str:
         """Neon/Render entregan postgresql://…; SQLAlchemy necesita el driver explícito."""
+        valor = valor.strip()  # un espacio al copiar y pegar rompe la URL
         for prefijo in ("postgresql://", "postgres://"):
             if valor.startswith(prefijo):
                 return "postgresql+psycopg://" + valor[len(prefijo):]
