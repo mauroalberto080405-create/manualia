@@ -13,6 +13,8 @@
 
 ### 🌐 Demo en vivo: **[manualia.onrender.com](https://manualia.onrender.com)**
 
+📖 **[Manual de uso](docs/manual-de-uso.md)** (cómo usar la página paso a paso · user guide, Spanish)
+
 <sub>🇪🇸 Plan gratuito: si nadie la usó en los últimos 15 min, la primera carga tarda ~1 min en despertar. · 🇬🇧 Free tier: the first load after 15 min idle takes ~1 min to wake up.</sub>
 
 ![Chat de la base de conocimiento respondiendo con su fuente](docs/capturas/06-preguntar.png)
@@ -189,7 +191,7 @@ Documentación interactiva: http://localhost:8000/docs
 backend/        FastAPI · app/ (rutas, ia/, integraciones/, conocimiento, audio) · alembic/ · tests/
 frontend/       Angular · core/ (auth, interceptor, servicios) · paginas/ · compartido/
 apps-script/    Code.gs + appsscript.json (Web App de Google)
-docs/           Guía de Apps Script, guía de despliegue y capturas
+docs/           Manual de uso, guías de Apps Script y despliegue, capturas
 .github/        CI con GitHub Actions
 ```
 
