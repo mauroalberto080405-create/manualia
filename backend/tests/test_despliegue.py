@@ -116,6 +116,10 @@ def test_rutas_de_angular_devuelven_index(cliente_produccion):
         assert respuesta.headers["cache-control"] == "no-cache"
 
 
+def test_head_en_la_raiz_responde_200(cliente_produccion):
+    assert cliente_produccion.head("/").status_code == 200
+
+
 def test_archivos_con_hash_se_cachean_y_los_demas_no(cliente_produccion):
     assert "immutable" in cliente_produccion.get("/main-ABCD1234.js").headers["cache-control"]
     assert cliente_produccion.get("/favicon.ico").headers["cache-control"] == "no-cache"

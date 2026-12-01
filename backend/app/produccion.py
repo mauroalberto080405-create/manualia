@@ -39,7 +39,8 @@ def crear_app(carpeta_frontend: Path, prefijo_api: str = "/api") -> FastAPI:
 
     app.mount(prefijo_api, api)  # se registra primero: /api/... nunca cae en la SPA
 
-    @app.get("/{ruta:path}", include_in_schema=False)
+    # HEAD también: los monitores de disponibilidad (y Render) lo usan para ver si el sitio vive.
+    @app.api_route("/{ruta:path}", methods=["GET", "HEAD"], include_in_schema=False)
     def frontend(ruta: str):
         archivo = (raiz / ruta).resolve()
         if ruta and archivo.is_file() and archivo.is_relative_to(raiz):  # evita ../ fuera de la carpeta
